@@ -39,3 +39,6 @@ yarn-error.log*
 _backup_portfolio/
 legacy-portfolio/
 scratch/
+
+.vercel
+.env*
