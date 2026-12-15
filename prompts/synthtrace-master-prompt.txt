@@ -1,0 +1,28 @@
+ACT AS PRINCIPAL UI/UX DESIGNER - SYNTRACE AI DEVELOPER TOOL
+
+Brand: SynthTrace
+Industry: AI-powered Developer Tool
+Mode: Dark Mode
+
+VISUAL DIRECTION & AESTHETIC
+Style: Modern enterprise SaaS aesthetic inspired by Linear, Stripe, and Vercel
+Color Tokens (60-30-10 Rule):
+- Primary Surface (60%): Deep Carbon (#09090B) with elevated card surfaces (#121215)
+- Secondary/Borders (30%): Subtle 1px hairline borders (rgba(255,255,255,0.08)), muted slate text (#A1A1AA), crisp primary typography (#FAFAFA)
+- Brand Accent (10%): Electric Cyan (#06B6D4) with soft radial ambient glow
+
+Typography: Inter or Plus Jakarta Sans, -0.03em tracking for headlines, JetBrains Mono for data metrics
+
+LAYOUT & STRUCTURAL ARCHITECTURE
+- Floating Glassmorphic Navbar: backdrop-filter: blur(12px), brand mark left, nav links (Product, Solutions, Customers, Pricing), ghost button (Log in), pill CTA (Get Started ->)
+- Hero Section: announcement pill badge, H1 headline (max 2 lines), subheadline, dual CTA cluster (primary solid + secondary with Watch Interactive Demo icon), Hero Product Showcase (realistic UI dashboard mockup in sleek window container with top-edge light reflection)
+- Social Proof Strip: monochrome logo bar with opacity transitions
+- Bento Grid: asymmetric 3-column, 4-5 core capabilities, each with title, micro-copy, and interactive micro-UI component (toggle switch, sparkline, Cmd+K palette, or user cursor tag)
+- Interactive Workflow: split-screen 2-column, clickable vertical tabs (3-step workflow), right side dynamically updates UI preview with micro-transitions
+- Conversion Banner: dark gradient CTA container, single focused action
+- Footer: 4-column enterprise, system status (● All systems operational), legal links, social icons
+
+UX & ACCESSIBILITY
+- WCAG AA+ contrast compliance
+- Distinct hover, focus-visible, and active states
+- 80px-120px vertical section spacing

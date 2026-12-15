@@ -1,0 +1,22 @@
+{
+  "name": "Aryan Anand — Software Developer Portfolio",
+  "short_name": "Aryan Anand",
+  "description": "Computer Science Engineering student portfolio showcasing full-stack web applications, applied AI pipelines, and cloud-ready workflows.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#141513",
+  "theme_color": "#426B55",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/assets/aa-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

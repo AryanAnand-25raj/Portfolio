@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <!-- Background Gradient: Deep Obsidian with subtle navy -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#07090e"/>
+      <stop offset="50%" stop-color="#0d111a"/>
+      <stop offset="100%" stop-color="#040508"/>
+    </linearGradient>
+
+    <!-- First 'A' Gradient: Electric Cyan into Vivid Sky Blue -->
+    <linearGradient id="cyanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="35%" stop-color="#00f2fe"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+
+    <!-- Second 'A' Gradient: Clean Diamond White into Silver-Cyan -->
+    <linearGradient id="whiteGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="60%" stop-color="#f0f9ff"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+
+    <!-- Outer Border Glow -->
+    <linearGradient id="borderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.9"/>
+      <stop offset="50%" stop-color="#0284c7" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#00f2fe" stop-opacity="0.8"/>
+    </linearGradient>
+
+    <!-- Crossbar Bridge Gradient -->
+    <linearGradient id="crossbarGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00f2fe"/>
+      <stop offset="100%" stop-color="#ffffff"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Dark Obsidian Squircle Tile -->
+  <rect width="512" height="512" rx="118" fill="url(#bgGrad)"/>
+  <rect x="12" y="12" width="488" height="488" rx="108" fill="none" stroke="url(#borderGrad)" stroke-width="14"/>
+
+  <!-- Subtle Radial Glow behind monogram -->
+  <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#00f2fe" stop-opacity="0.25"/>
+    <stop offset="100%" stop-color="#00f2fe" stop-opacity="0"/>
+  </radialGradient>
+  <rect x="60" y="60" width="392" height="392" fill="url(#glow)"/>
+
+  <!-- ================= MODERN SOLID 'AA' MONOGRAM ================= -->
+  <!-- Left 'A' (Electric Cyan): Bold angled polygon with sharp apex -->
+  <g>
+    <!-- Left A outer body -->
+    <path d="M 180 84 
+             L 248 84 
+             L 324 350 
+             L 256 350 
+             L 238 286 
+             L 142 286 
+             L 106 416 
+             L 36 416 
+             Z 
+             M 190 148 
+             L 155 242 
+             L 225 242 
+             Z" 
+          fill="url(#cyanGrad)"/>
+  </g>
+
+  <!-- Right 'A' (Solid Diamond White with precision negative-space slice): Overlaps and balances -->
+  <g>
+    <!-- Right A outer body -->
+    <path d="M 328 84 
+             L 396 84 
+             L 476 416 
+             L 406 416 
+             L 370 286 
+             L 282 286 
+             L 298 234 
+             L 356 234 
+             L 338 148 
+             L 302 286 
+             L 260 286 
+             Z 
+             M 338 148 
+             L 356 234 
+             L 298 234 
+             Z" 
+          fill="url(#whiteGrad)"/>
+  </g>
+
+  <!-- Solid Horizontal High-Tech Interlock Bridge connecting both A's -->
+  <polygon points="142,286 370,286 356,234 156,234" fill="url(#crossbarGrad)" opacity="0.95"/>
+</svg>

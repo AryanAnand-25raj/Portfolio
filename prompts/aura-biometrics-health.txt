@@ -1,0 +1,28 @@
+MODERN HEALTH & WELLNESS APP - EDITORIAL & ORGANIC
+
+Brand: Aura Biometrics
+Surface: Soft Sand (#F5F3EF) + Cream (#FAF9F6)
+Accent: Terracotta Coral (#E05A47) & Forest Charcoal (#1C2522)
+
+Typography: Editorial Serif (Instrument Serif) for H1 headlines paired with Inter for UI controls.
+
+HERO UI: Daily circadian rhythm tracker, sleep readiness score ring, and personalized recovery insights.
+
+VISUAL DIRECTION:
+- Editorial and organic aesthetic with soft sand primary surface
+- Cream cards for clean, light, airy feel
+- Terracotta coral as warm accent color
+- Forest charcoal for primary typography and depth
+- 60-30-10 rule: Sand (60%), Cream (30%), Terracotta/Forest accents (10%)
+
+TYPOGRAPHY: Instrument Serif for H1 headlines with strong editorial presence
+Inter for all UI controls and secondary text
+
+KEY SECTIONS:
+- Hero: Circadian rhythm tracker with visual time-of-day indicators
+- Sleep readiness score ring visualization
+- Personalized recovery insights and recommendations
+- Bento Grid: Wellness tracking capabilities (sleep, recovery, activity)
+- Workflow: 3-step daily wellness routine optimization
+- Organic visual elements and illustrated components
+- Soft, rounded UI corners matching the editorial aesthetic

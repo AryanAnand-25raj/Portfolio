@@ -1,0 +1,152 @@
+# Aryan Anand — Developer Portfolio
+
+A modern, high-performance personal developer portfolio built with **Next.js 15 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS**, and **Framer Motion**. Designed around an editorial dual-mode palette, tactile 3D interactions, progressive Web Platform APIs, and strict accessibility standards.
+
+**Live Site:** [aryan-anand.vercel.app](https://aryan-anand.vercel.app)
+
+---
+
+## Key Features
+
+- **Interactive 3D Portfolio Card (`src/components/intro/digital-id-card.tsx`)**: Tactile entry pass with mouse-responsive 3D tilt, card-flip credentials view, light/dark mode switch, and one-click bypass into the main portfolio.
+- **Background-Free 3D Movable & Pop-Up Portrait (`src/components/ui/movable-3d-portrait.tsx`)**: Frameless transparent portrait cutout (`public/assets/profile-cutout.png`) featuring Z-depth parallax, cursor 3D tilt, pointer/touch drag movement, keyboard arrow nudging, and a click-to-open top-layer `<dialog>` 3D pop-up stage.
+- **Persistent Floating Navigation (`src/components/navbar/ios-navbar.tsx`)**: Always-visible top glass capsule navbar with scroll-progress hairline, active section tracking, smooth mobile drawer, and progressive **Navigation API** (`event.intercept()`) support with `hashchange`/`popstate` fallback.
+- **Dual-Mode Design Token System (`src/app/globals.css`, `tailwind.config.js`)**: Centralized RGB CSS custom properties supporting OS `prefers-color-scheme` detection, `localStorage` persistence, and **View Transitions API** (`document.startViewTransition()`) switching.
+- **Interactive Project Showcase (`src/components/projects/projects-section.tsx`)**:
+  - Live debounced search, category tabs, multi-tag filtering, dynamic sorting, and local `localStorage` bookmarking synchronized with `URLSearchParams`.
+  - Native top-layer `<dialog>` case studies with keyboard (`ArrowLeft`/`ArrowRight`) and touch-swipe stepping, **Copy Link**, and **Web Share API** (`navigator.share()`) support.
+  - Standalone interactive product showcase route at `/synthtrace` (`src/app/synthtrace/page.tsx`).
+- **Server-Cached GitHub Repository Sync (`src/app/api/github/repos/route.ts`, `src/components/projects/github-activity-feed.tsx`)**: Cached Next.js Route Handler (`revalidate: 1800`) with `AbortController` timeouts, `localStorage` caching, and automatic fallback to verified repository snapshots when unauthenticated GitHub API rate limits apply.
+- **Real-Time Validated Contact Hub (`src/components/contact/contact-section.tsx`)**: Inline field validation, automatic `localStorage` draft saving/clearing, sanitized `mailto:` composer, one-click clipboard copy, native `popover="hint"` availability details, and `aria-live="polite"` toast feedback (`src/components/providers/toast-provider.tsx`).
+- **Performance, Security & PWA (`public/manifest.webmanifest`, `public/sw.js`)**: Honors `prefers-reduced-motion: reduce`, pauses hidden-tab Canvas animation (`visibilitychange`), throttles scroll/resize handlers, sanitizes dynamic strings/URLs (`src/lib/sanitize.ts`), and registers a production Service Worker (`src/components/providers/sw-register.tsx`).
+
+---
+
+## Color System
+
+| Semantic Token | Light Mode | Dark Mode | Role |
+| :--- | :--- | :--- | :--- |
+| `--rgb-canvas` (`bg-canvas`) | `#F7F5F0` | `#141513` | Main page & hero background |
+| `--rgb-surface` (`bg-surface`) | `#FFFFFF` | `#1D1F1C` | Cards & interactive containers |
+| `--rgb-surface-alt` (`bg-surface-alt`) | `#EFECE6` | `#272A25` | Elevated chips & secondary panels |
+| `--rgb-text-primary` (`text-ink`) | `#20211F` | `#F0EFEA` | Primary headings & titles |
+| `--rgb-text-secondary` (`text-ink-secondary`) | `#5F5F5B` | `#AAA9A2` | Body copy & descriptions |
+| `--rgb-border` (`border-hairline`) | `#E4E1DA` | `#30312D` | Structural borders & dividers |
+| `--rgb-brand` (`bg-brand` / `text-brand`) | `#426B55` | `#9DBFA9` | Primary CTA buttons & brand accent |
+| `--rgb-brand-highlight` (`text-brand-highlight`) | `#61758A` | `#9FB2C4` | Links & secondary highlights |
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Framework** | Next.js `15.1.7` (App Router), React `19.0.0`, TypeScript `5.7.3` |
+| **Styling & Motion** | Tailwind CSS `3.4.17`, CSS Custom Properties, Framer Motion `12.4.7`, `@starting-style` |
+| **Web Platform APIs** | View Transitions API, Navigation API, Popover API (`"auto"` & `"hint"`), Native `<dialog>`, Web Share API, Clipboard API, Speculation Rules, Service Worker |
+| **Tooling & Icons** | ESLint (`eslint-config-next`), Lucide React `0.475.0`, `clsx`, `tailwind-merge` |
+
+---
+
+## Project Structure
+
+```text
+.
+├── public/
+│   ├── assets/                 # Profile photo, transparent cutout PNG & project imagery
+│   ├── favicon.svg             # Monogram vector icon
+│   ├── manifest.webmanifest    # PWA web app manifest
+│   └── sw.js                   # Production stale-while-revalidate Service Worker
+├── src/
+│   ├── app/
+│   │   ├── api/github/repos/   # Cached GitHub sync API route with snapshot fallback
+│   │   ├── synthtrace/         # Standalone SynthTrace product showcase route
+│   │   ├── globals.css         # Dual-mode tokens, @view-transition & dialog/popover rules
+│   │   ├── layout.tsx          # Root metadata, providers & viewport configuration
+│   │   ├── not-found.tsx       # Theme-aware 404 page
+│   │   └── page.tsx            # Entry stage & main portfolio sections
+│   ├── components/
+│   │   ├── background/         # Theme-reactive interactive particle canvas
+│   │   ├── contact/            # Validated contact form, drafts & social profiles
+│   │   ├── intro/              # 3D interactive portfolio entry card
+│   │   ├── navbar/             # Persistent floating glass navbar & mobile menu
+│   │   ├── projects/           # Filterable project gallery, <dialog> modal & GitHub sync
+│   │   ├── providers/          # MotionConfig, ToastProvider, SpeculationRules & SwRegister
+│   │   ├── sections/           # About, Tech Stack, Learning Journey & Achievements
+│   │   ├── synthtrace/         # SynthTrace UI showcase modules
+│   │   └── ui/                 # Movable3DPortrait, MagneticWrapper & social SVG icons
+│   ├── context/                # Dual-mode ThemeProvider with localStorage sync
+│   ├── data/                   # Verified portfolio content, projects & credentials
+│   └── lib/                    # Motion variants, sanitization & Web Platform utilities
+├── next.config.mjs
+├── tailwind.config.js
+└── tsconfig.json
+```
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- **Node.js** `18.18+` (or `20+` / `22+` LTS)
+- **npm** (bundled with Node.js)
+
+### Installation & Local Development
+
+```bash
+# 1. Clone the repository and enter the project directory
+git clone <repository-url>
+cd next-js-portfolio
+
+# 2. Install dependencies
+npm install
+
+# 3. Start the development server
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+### Optional Environment Variables
+
+To increase the live GitHub API rate limit for `/api/github/repos` in production deployments (e.g., Vercel), configure:
+
+```env
+GITHUB_TOKEN=your_github_personal_access_token
+```
+
+If omitted or rate-limited, `/api/github/repos` automatically serves verified repository snapshots without errors.
+
+### Verification & Production Build
+
+```bash
+# Type check (including unused locals/parameters)
+npx tsc --noEmit --noUnusedLocals --noUnusedParameters
+
+# Run ESLint with zero warnings allowed
+npm run lint
+
+# Build for production & start server
+npm run build
+npm run start
+```
+
+---
+
+## Progressive Enhancement & Fallbacks
+
+- **View Transitions & Navigation**: Uses `document.startViewTransition()` and `window.navigation` where supported (`prefers-reduced-motion: no-preference`), falling back cleanly to standard state updates and `hashchange`/`popstate`.
+- **Top-Layer Controls**: Pairs native `<dialog>` and `popover="auto"`/`"hint"` (`commandfor` + `popoverTarget`) with React fallback state on older browsers.
+- **Sharing & Scheduling**: Uses `navigator.share()` with clipboard fallback, and `scheduler.yield()` with `setTimeout(..., 0)` fallback.
+
+---
+
+## Connect
+
+- **GitHub:** [github.com/AryanAnand-25raj](https://github.com/AryanAnand-25raj)
+- **LinkedIn:** [linkedin.com/in/aryan-anand-1837082a0](https://www.linkedin.com/in/aryan-anand-1837082a0/)
+- **X (Twitter):** [x.com/Anand_Aryan25](https://x.com/Anand_Aryan25)
+- **Threads:** [threads.com/@anand_aryan_25](https://www.threads.com/@anand_aryan_25)
+- **Instagram:** [instagram.com/Anand_Aryan25](https://www.instagram.com/Anand_Aryan25)
+- **Email:** [Anandaryan406@gmail.com](mailto:Anandaryan406@gmail.com)

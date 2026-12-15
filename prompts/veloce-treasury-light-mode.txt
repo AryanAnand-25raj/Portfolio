@@ -1,0 +1,22 @@
+FINTECH / WEALTH MANAGEMENT - LIGHT MODE
+
+Brand: Veloce Treasury
+Surface: Crisp Warm Alabaster (#F8FAFC) + Pure White Cards (#FFFFFF)
+Accent: Emerald Green (#10B981) & Deep Navy (#0F172A)
+
+HERO UI: Multi-currency cashflow dashboard with clean area charts and instant transfer drawer.
+
+VISUAL DIRECTION:
+- Light mode aesthetic with warm alabaster primary surface
+- Pure white elevated card surfaces for clean feel
+- Emerald Green accent for CTA elements and highlights
+- Deep navy for primary typography and data visualization
+- 60-30-10 rule: Alabaster (60%), White cards (30%), Emerald Navy accents (10%)
+
+TYPOGRAPHY: Inter with tight display tracking, editorial serious where appropriate
+
+KEY SECTIONS:
+- Hero: Cashflow dashboard preview with area charts
+- Bento Grid: 3-column features showing treasury management capabilities
+- Workflow: 3-step treasury optimization process
+- Footer: Financial regulatory links, compliance indicators

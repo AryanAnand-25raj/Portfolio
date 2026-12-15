@@ -1,0 +1,62 @@
+4-PART PORTFOLIO CASE STUDY STRUCTURE - SYNTRACE
+
+1. THE HERO SHOWCASE
+- Full-bleed presentation mockup of the SynthTrace landing page
+- Desktop + Mobile responsive view side-by-side comparison
+- High-resolution render in context with device framing
+- Emphasis on visual hierarchy and key interactive elements
+
+2. DESIGN SYSTEM & TOKENS
+
+COLOR PALETTE GRID:
+- Primary Surface: Deep Carbon #09090B / Dark Zinc #121215
+- Secondary/Borders: rgba(255,255,255,0.08) / #A1A1AA  
+- Brand Accent: Electric Cyan #06B6D4 / Violet #8B5CF6
+- Text: #FAFAFA / #A1A1AA
+
+TYPOGRAPHY SCALE:
+- H1 Headline: Inter/Plus Jakarta Sans, -0.03em tracking
+- H2/H3: Geometric sans-serif weights
+- Body text: Inter regular/medium
+- Data metrics: JetBrains Mono
+
+SPACING GRID (8pt SYSTEM):
+- Section padding: 80px-120px vertical
+- Component spacing: 8pt, 16pt, 24pt, 32pt scales
+- Card margins and gaps
+
+BUTTON STATES:
+- Default/Primary: Electric Cyan background, white text
+- Hover: Cyan with subtle lift/glow effect
+- Active: Darker cyan or pressed state
+- Ghost: Transparent with cyan border/fill
+- Disabled: Muted opacity (50%)
+
+3. COMPONENT ARCHITECTURE
+
+BENTO CARDS CALLout:
+- Showcase 2-3 featured Bento grid cards
+- Placement rationale: "Reduced cognitive load by grouping secondary metrics into progressive disclosure tabs"
+- Interactive micro-UI components within each card (toggle switches, sparklines, command palettes)
+- Demonstrate hover, focus, and active states
+
+WORKFLOW SECTION CALLout:
+- Split-screen layout demonstrating the 3-step workflow
+- Micro-transitions between workflow states
+- User flow decisions and visual hierarchy choices explained
+
+4. INTERACTIVE PROTOTYPE LINK
+- Live clickable prototype (Figma, Vercel deployment, or deployed demo)
+- Hiring managers test hover states and responsiveness firsthand
+- Key interactions to explore:
+  - Navbar glassmorphism effect on scroll
+  - Bento card hover and active animations
+  - CTA button states (default, hover, active)
+  - Mobile responsive breakpoints and transitions
+  - Workflow step transitions with micro-animations
+
+PRESENTATION FORMAT:
+- Figma Slide Deck or PDF for easy sharing
+- Include both desktop and mobile breakpoints
+- Add interaction notes and design rationale comments
+- Export high-resolution assets for portfolio website

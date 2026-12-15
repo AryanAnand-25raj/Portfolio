@@ -1,0 +1,230 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+html.light {
+  /* Harshal Dixit Palette - Light Mode */
+  --rgb-canvas: 247 245 240;          /* #F7F5F0 - var(--bg) Warm Cream / Linen */
+  --rgb-canvas-sec: 239 236 230;      /* #EFECE6 - Secondary Background */
+  --rgb-nav-surface: 247 245 240;     /* #F7F5F0 - Navbar Surface */
+  --rgb-surface: 255 255 255;         /* #FFFFFF - Card Surface */
+  --rgb-surface-alt: 239 236 230;     /* #EFECE6 - Elevated Card */
+  --rgb-text-primary: 32 33 31;       /* #20211F - var(--tx) Deep Charcoal */
+  --rgb-text-secondary: 95 95 91;     /* #5F5F5B - var(--mu) Warm Stone Gray */
+  --rgb-text-muted: 122 122 117;      /* #7A7A75 - Muted Text */
+  --rgb-border: 228 225 218;          /* #E4E1DA - var(--bd) Warm Bone Border */
+  --rgb-brand: 66 107 85;             /* #426B55 - var(--ac) Forest Sage Accent */
+  --rgb-brand-highlight: 97 117 138;  /* #61758A - var(--sl) Steel Slate Blue */
+  --rgb-brand-hover: 51 83 66;        /* #335342 - Deep Forest Hover */
+  --rgb-brand-fg: 247 245 240;        /* #F7F5F0 - Text on Brand Button */
+  --rgb-success: 66 107 85;           /* #426B55 - Forest Sage Success */
+  --rgb-warning: 194 120 3;           /* #C27803 */
+  --rgb-error: 185 28 28;             /* #B91C1C */
+
+  --shadow-sm: 0 1px 3px rgba(32, 33, 31, 0.05), 0 1px 2px rgba(32, 33, 31, 0.03);
+  --shadow-md: 0 12px 32px rgba(32, 33, 31, 0.07);
+  --shadow-brand: 0 10px 28px rgba(66, 107, 85, 0.18);
+
+  --font-inter: 'Inter', 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color-scheme: light;
+}
+
+html.dark {
+  /* Harshal Dixit Palette - Dark Mode */
+  --rgb-canvas: 20 21 19;             /* #141513 - var(--bg) Deep Olive Obsidian */
+  --rgb-canvas-sec: 27 29 26;         /* #1B1D1A - Secondary Background */
+  --rgb-nav-surface: 20 21 19;        /* #141513 - Navbar Surface */
+  --rgb-surface: 29 31 28;            /* #1D1F1C - Warm Elevated Charcoal Card */
+  --rgb-surface-alt: 39 42 37;        /* #272A25 - Elevated Surface */
+  --rgb-text-primary: 240 239 234;    /* #F0EFEA - var(--tx) Warm Soft Alabaster White */
+  --rgb-text-secondary: 170 169 162;  /* #AAA9A2 - var(--mu) Warm Olive Slate */
+  --rgb-text-muted: 127 126 119;      /* #7F7E77 - Muted Text */
+  --rgb-border: 48 49 45;             /* #30312D - var(--bd) Subtle Warm Charcoal Border */
+  --rgb-brand: 157 191 169;           /* #9DBFA9 - var(--ac) Pale Mint Sage Accent */
+  --rgb-brand-highlight: 159 178 196; /* #9FB2C4 - var(--sl) Muted Sky Slate Blue */
+  --rgb-brand-hover: 184 216 195;     /* #B8D8C3 - Bright Mint Sage Hover */
+  --rgb-brand-fg: 20 21 19;           /* #141513 - Text on Brand Button */
+  --rgb-success: 157 191 169;         /* #9DBFA9 - Mint Sage Success */
+  --rgb-warning: 234 179 8;           /* #EAB308 */
+  --rgb-error: 248 113 113;           /* #F87171 */
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 20px 50px rgba(0, 0, 0, 0.65);
+  --shadow-brand: 0 10px 32px rgba(157, 191, 169, 0.2);
+
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: rgb(var(--rgb-canvas));
+  color: rgb(var(--rgb-text-primary));
+  font-family: var(--font-inter);
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  overflow-x: hidden;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+}
+::-webkit-scrollbar-track {
+  background: rgb(var(--rgb-canvas));
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--rgb-border));
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--rgb-brand-hover));
+}
+
+/* Accessible focus rings */
+:focus-visible {
+  outline: 2px solid rgb(var(--rgb-brand));
+  outline-offset: 2px;
+}
+
+/* Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes marquee-scroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 28s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Native <dialog> top-layer modal transitions with @starting-style progressive enhancement */
+dialog.native-modal {
+  transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+    display 0.24s allow-discrete, overlay 0.24s allow-discrete;
+  opacity: 0;
+  transform: scale(0.96) translateY(8px);
+}
+
+dialog.native-modal[open] {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+
+@starting-style {
+  dialog.native-modal[open] {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+}
+
+dialog.native-modal::backdrop {
+  background-color: rgba(0, 0, 0, 0.68);
+  backdrop-filter: blur(6px);
+  transition: opacity 0.24s ease, overlay 0.24s allow-discrete, display 0.24s allow-discrete;
+  opacity: 0;
+}
+
+dialog.native-modal[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  dialog.native-modal[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* Native Popover API top-layer transitions */
+[popover].native-popover {
+  transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+    display 0.18s allow-discrete, overlay 0.18s allow-discrete;
+  opacity: 0;
+  transform: translateY(-4px) scale(0.98);
+}
+
+[popover].native-popover:popover-open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@starting-style {
+  [popover].native-popover:popover-open {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+/* View Transitions API: Same-Document + Cross-Document MPA Opt-in (gated by reduced motion) */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.28s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .vt-card {
+    view-transition-class: portfolio-card;
+  }
+
+  ::view-transition-group(*.portfolio-card) {
+    animation-duration: 0.32s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+/* Progressive CSS Scroll-Driven Animation indicator */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .css-scroll-bar {
+      animation: css-progress linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+
+@keyframes css-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

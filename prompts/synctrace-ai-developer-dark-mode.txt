@@ -1,0 +1,22 @@
+AI DEVELOPER TOOL - DARK MODE
+
+Brand: SynthTrace
+Surface: Deep Carbon (#09090B) + Dark Zinc (#121215)
+Accent: Electric Cyan (#06B6D4) & Violet (#8B5CF6)
+
+HERO UI: Real-time API latency monitor, code snippet terminal, and node graph visualization.
+
+VISUAL DIRECTION:
+- Dark mode aesthetic with deep carbon primary surface
+- Dark zinc elevated card surfaces for depth hierarchy
+- Electric cyan as primary accent color with violet secondary accent
+- Code-focused typography with JetBrains Mono for data metrics
+- 60-30-10 rule: Carbon (60%), Zinc (30%), Cyan/Violet accents (10%)
+
+KEY SECTIONS:
+- Hero: Real-time API latency monitoring dashboard
+- Code terminal with snippet display
+- Node graph visualization of API connections
+- Bento Grid: Developer tool capabilities (monitoring, debugging, deployment)
+- Workflow: 3-step API integration and monitoring process
+- Status indicators and real-time alerts
