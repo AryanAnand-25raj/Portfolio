@@ -96,8 +96,8 @@ A modern, high-performance personal developer portfolio built with **Next.js 15 
 
 ```bash
 # 1. Clone the repository and enter the project directory
-git clone <repository-url>
-cd next-js-portfolio
+git clone -b nextjs-portfolio https://github.com/AryanAnand-25raj/Portfolio.git
+cd Portfolio
 
 # 2. Install dependencies
 npm install
