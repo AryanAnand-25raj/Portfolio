@@ -88,7 +88,7 @@ export default function HomePage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative min-h-screen bg-canvas text-ink overflow-x-hidden transition-colors duration-300">
+      <div className="relative min-h-screen bg-canvas text-ink overflow-x-clip transition-colors duration-300">
       <InteractiveBackground />
 
       <AnimatePresence mode="wait">

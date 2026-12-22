@@ -4,7 +4,6 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { User, GraduationCap, MapPin, Terminal, ArrowUpRight } from 'lucide-react';
 import { PORTFOLIO_DATA } from '@/data/portfolio-data';
-import { Movable3DPortrait } from '@/components/ui/movable-3d-portrait';
 import {
   fadeUp,
   staggerContainer,
@@ -47,19 +46,23 @@ export function AboutSection() {
           transition={{ duration: 0.5 }}
           className="lg:col-span-5 rounded-3xl border border-hairline bg-surface p-6 shadow-surface-sm flex flex-col justify-between"
         >
-          <Movable3DPortrait
-            src={PORTFOLIO_DATA.personal.avatarCutout}
-            fallbackSrc={PORTFOLIO_DATA.personal.avatar}
-            alt={PORTFOLIO_DATA.personal.name}
-            aspectClassName="aspect-[4/3.6]"
-            loading="lazy"
-            badge={
+          <div className="relative aspect-[4/3.6] w-full overflow-hidden rounded-2xl border border-hairline bg-canvas-subtle">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={PORTFOLIO_DATA.personal.avatarCasual}
+              alt={`${PORTFOLIO_DATA.personal.name} at campus`}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover object-top transition-transform duration-500 hover:scale-[1.02]"
+            />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/55 to-transparent" />
+            <div className="absolute bottom-3 left-3 right-3 flex justify-center">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface/90 backdrop-blur-md px-3 py-1 font-mono text-[11px] text-ink shadow-surface-sm">
                 <MapPin className="h-3 w-3 text-brand" />
                 {PORTFOLIO_DATA.personal.location}
               </span>
-            }
-          />
+            </div>
+          </div>
 
           <div className="mt-5 space-y-3">
             <div className="flex items-center justify-between border-b border-hairline pb-3">

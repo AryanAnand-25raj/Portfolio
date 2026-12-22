@@ -52,11 +52,24 @@ export function Movable3DPortrait({
   const [isDragging, setIsDragging] = useState(false);
   const [hasMoved, setHasMoved] = useState(false);
   const [isPopupOpen, setIsPopupOpen] = useState(false);
+  const [isTouchDevice, setIsTouchDevice] = useState(false);
+  const [dragUnlocked, setDragUnlocked] = useState(false);
   const [reduced, setReduced] = useState(false);
 
   useEffect(() => {
     setReduced(prefersReducedMotion());
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      const mq = window.matchMedia('(pointer: coarse)');
+      setIsTouchDevice(mq.matches);
+      const onChange = (event: MediaQueryListEvent) => setIsTouchDevice(event.matches);
+      mq.addEventListener?.('change', onChange);
+      return () => mq.removeEventListener?.('change', onChange);
+    }
+    return undefined;
   }, []);
+
+  // On touchscreens (iPad/phone), keep inline page scrolling free unless user pops up or unlocks 3D move mode
+  const canDrag = !enablePopupOnClick || !isTouchDevice || dragUnlocked;
 
   useEffect(() => {
     setImgSrc(src);
@@ -169,7 +182,7 @@ export function Movable3DPortrait({
               ? { duration: 0.01 }
               : { type: 'spring', stiffness: 220, damping: 18 }
           }
-          drag
+          drag={canDrag}
           dragConstraints={{ left: -72, right: 72, top: -54, bottom: 54 }}
           dragElastic={0.22}
           dragMomentum={false}
@@ -205,17 +218,18 @@ export function Movable3DPortrait({
           tabIndex={0}
           role="button"
           aria-label={`${alt} interactive 3D movable cutout portrait. Drag or use arrow keys to move, click or press Enter to pop up in 3D, double-click or press Home to center.`}
-          whileDrag={{ scale: 1.04 }}
+          whileDrag={canDrag ? { scale: 1.04 } : undefined}
           style={{
             x: dragX,
             y: dragY,
             rotateX: reduced ? 0 : rotateX,
             rotateY: reduced ? 0 : rotateY,
             transformStyle: 'preserve-3d',
+            touchAction: canDrag ? 'none' : 'pan-y',
           }}
           className={cn(
-            'relative p-2 transition-transform duration-200 focus-visible:outline-none',
-            isDragging ? 'cursor-grabbing' : 'cursor-grab'
+            'relative p-2 focus-visible:outline-none',
+            canDrag ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-pointer'
           )}
         >
           {/* Subtle Ambient Glow Behind Transparent Cutout (No Solid Card Box) */}
@@ -243,13 +257,34 @@ export function Movable3DPortrait({
                 <span>Center</span>
               </button>
             )}
+            {enablePopupOnClick && isTouchDevice && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setDragUnlocked((prev) => !prev);
+                }}
+                onPointerDown={(e) => e.stopPropagation()}
+                aria-pressed={dragUnlocked}
+                aria-label={dragUnlocked ? 'Lock 3D drag to restore page scroll' : 'Unlock 3D drag mode'}
+                className={cn(
+                  'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-[10px] font-medium backdrop-blur-md shadow-surface-sm transition-colors',
+                  dragUnlocked
+                    ? 'border-brand bg-brand text-white'
+                    : 'border-hairline bg-surface/90 text-ink hover:border-brand/50'
+                )}
+              >
+                <Move className="h-3 w-3" />
+                <span>{dragUnlocked ? 'Done' : 'Move'}</span>
+              </button>
+            )}
             {enablePopupOnClick && (
               <span
                 aria-hidden="true"
                 className="inline-flex items-center gap-1 rounded-full border border-hairline bg-surface/90 backdrop-blur-md px-2.5 py-1 font-mono text-[10px] text-ink-secondary shadow-surface-sm"
               >
-                <Move className="h-3 w-3 text-brand" />
-                <span>3D • Click to Pop</span>
+                <Sparkles className="h-3 w-3 text-brand" />
+                <span>{isTouchDevice ? 'Tap to Pop' : '3D • Click to Pop'}</span>
               </span>
             )}
           </div>

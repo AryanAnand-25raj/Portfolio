@@ -64,6 +64,7 @@ export const PORTFOLIO_DATA = {
     monogram: 'AA',
     avatar: '/assets/profile.jpg',
     avatarCutout: '/assets/profile-cutout.png',
+    avatarCasual: '/assets/profile-casual.jpg',
     avatarFallback: 'https://avatars.githubusercontent.com/u/229626076?v=4',
     location: 'Jammu / Greater Noida, India',
     timezone: 'Asia/Kolkata (UTC+05:30)',
