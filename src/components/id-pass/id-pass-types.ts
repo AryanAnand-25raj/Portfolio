@@ -16,10 +16,10 @@ export type MotionPermissionState =
 export const ID_PASS_PHYSICS_CONFIG = {
   fixedTimeStep: 1 / 60,
   maxCcdSubsteps: 2,
-  anchorY: 2.38,
+  anchorY: 2.35,
   ropeSegments: 4,
-  ropeSegmentLength: 0.255,
-  cardInitialY: 0.14,
+  ropeSegmentLength: 0.27,
+  cardInitialY: 0.34,
   maxLinearSpeed: 6.2,
   maxAngularSpeed: 7.5,
   maxCrackLevel: 4,

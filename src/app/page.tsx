@@ -1,13 +1,11 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
-import { startViewTransitionSafe } from '@/lib/web-platform';
+import React, { useEffect, useState } from 'react';
+import { motion, MotionConfig } from 'framer-motion';
 import { IosNavbar } from '@/components/navbar/ios-navbar';
 import { InteractiveBackground } from '@/components/background/interactive-background';
 import { DigitalIdCard } from '@/components/intro/digital-id-card';
 import { AboutSection } from '@/components/sections/about-section';
-import { IdPassSection } from '@/components/id-pass/id-pass-section';
 import { ExpertiseSection } from '@/components/sections/expertise-section';
 import { ProjectsSection } from '@/components/projects/projects-section';
 import { LearningJourney } from '@/components/sections/learning-journey';
@@ -37,7 +35,6 @@ import {
 export default function HomePage() {
   const [isPortfolioOpen, setIsPortfolioOpen] = useState(false);
   const [photoPopKey, setPhotoPopKey] = useState(0);
-  const pendingScrollIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     // Open main portfolio automatically when visiting a deep-linked section/filter URL
@@ -48,7 +45,7 @@ export default function HomePage() {
       params.has('cat') ||
       params.has('tags') ||
       params.has('sort') ||
-      (window.location.hash && window.location.hash !== '#home')
+      (window.location.hash && window.location.hash !== '#home' && window.location.hash !== '#id-pass')
     ) {
       setIsPortfolioOpen(true);
       setPhotoPopKey((k) => k + 1);
@@ -57,59 +54,22 @@ export default function HomePage() {
     const onHashChange = () => {
       if (window.location.hash === '#home' || window.location.hash === '') {
         setPhotoPopKey((k) => k + 1);
+      } else if (window.location.hash === '#id-pass') {
+        setIsPortfolioOpen(false);
       }
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  useEffect(() => {
-    if (!isPortfolioOpen || !pendingScrollIdRef.current) return;
-    const targetId = pendingScrollIdRef.current;
-    let attempts = 0;
-    let timerId = 0;
-
-    const tryScroll = () => {
-      const el = document.getElementById(targetId);
-      if (el) {
-        pendingScrollIdRef.current = null;
-        const headerOffset = 90;
-        const elementPosition = el.getBoundingClientRect().top;
-        const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
-        window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
-        return;
-      }
-      if (attempts < 20) {
-        attempts += 1;
-        timerId = window.setTimeout(tryScroll, 80);
-      } else {
-        pendingScrollIdRef.current = null;
-      }
-    };
-
-    timerId = window.setTimeout(tryScroll, 120);
-    return () => window.clearTimeout(timerId);
-  }, [isPortfolioOpen]);
-
   const handleOpenPortfolio = () => {
-    pendingScrollIdRef.current = null;
-    startViewTransitionSafe(() => {
-      setIsPortfolioOpen(true);
-      setPhotoPopKey((k) => k + 1);
-    });
+    setIsPortfolioOpen(true);
+    setPhotoPopKey((k) => k + 1);
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
-  const handleOpenAquaPass = () => {
-    pendingScrollIdRef.current = 'id-pass';
-    setIsPortfolioOpen(true);
-    setPhotoPopKey((k) => k + 1);
-  };
-
   const handleBackToCard = () => {
-    startViewTransitionSafe(() => {
-      setIsPortfolioOpen(false);
-    });
+    setIsPortfolioOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -128,31 +88,27 @@ export default function HomePage() {
       <div className="relative min-h-screen bg-canvas text-ink overflow-x-clip transition-colors duration-300">
         <InteractiveBackground />
 
-        <AnimatePresence mode="wait">
-          {!isPortfolioOpen ? (
-            <motion.div
-              key="id-card-stage"
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 1.04, y: -16 }}
-              transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-              className="relative z-10"
-            >
-              <DigitalIdCard
-                onEnter={handleOpenPortfolio}
-                onSkip={handleOpenPortfolio}
-                onOpenAquaPass={handleOpenAquaPass}
-              />
-            </motion.div>
-          ) : (
-            <motion.div
-              key="main-portfolio-stage"
-              variants={pageTransition}
-              initial="initial"
-              animate="animate"
-              exit="exit"
-              className="relative z-10"
-            >
+        {!isPortfolioOpen ? (
+          <motion.div
+            key="id-card-stage"
+            initial={{ opacity: 0, scale: 0.98 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            className="relative z-10"
+          >
+            <DigitalIdCard
+              onEnter={handleOpenPortfolio}
+              onSkip={handleOpenPortfolio}
+            />
+          </motion.div>
+        ) : (
+          <motion.div
+            key="main-portfolio-stage"
+            variants={pageTransition}
+            initial="initial"
+            animate="animate"
+            className="relative z-10"
+          >
               <IosNavbar onShowCard={handleBackToCard} />
 
               <main id="home" className="pt-20 md:pt-28">
@@ -312,7 +268,6 @@ export default function HomePage() {
                 </section>
 
                 <AboutSection />
-                <IdPassSection />
                 <ExpertiseSection />
                 <ProjectsSection />
                 <LearningJourney />
@@ -323,7 +278,6 @@ export default function HomePage() {
               <Footer />
             </motion.div>
           )}
-        </AnimatePresence>
       </div>
     </MotionConfig>
   );

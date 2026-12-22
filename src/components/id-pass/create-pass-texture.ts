@@ -22,217 +22,307 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
-function drawQrGrid(
+function drawNfcIcon(
   ctx: CanvasRenderingContext2D,
-  originX: number,
-  originY: number,
-  size: number,
-  fg: string
+  cx: number,
+  cy: number,
+  color: string
 ) {
-  const cells = 11;
-  const cell = size / cells;
-  ctx.fillStyle = fg;
-
-  const isFinder = (r: number, c: number) =>
-    (r < 3 && c < 3) || (r < 3 && c >= cells - 3) || (r >= cells - 3 && c < 3);
-
-  for (let r = 0; r < cells; r++) {
-    for (let c = 0; c < cells; c++) {
-      let filled = false;
-      if (isFinder(r, c)) {
-        const lr = r >= cells - 3 ? r - (cells - 3) : r;
-        const lc = c >= cells - 3 ? c - (cells - 3) : c;
-        filled = lr === 0 || lr === 2 || lc === 0 || lc === 2 || (lr === 1 && lc === 1);
-      } else {
-        // Deterministic pseudo-pattern derived from Aryan's handle
-        const hash = (r * 31 + c * 17 + r * c * 7) % 13;
-        filled = hash < 6;
-      }
-      if (filled) {
-        ctx.fillRect(
-          originX + c * cell + 0.5,
-          originY + r * cell + 0.5,
-          cell - 1,
-          cell - 1
-        );
-      }
-    }
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3.2;
+  ctx.lineCap = 'round';
+  const radii = [9, 17, 25];
+  for (const rad of radii) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, rad, -Math.PI / 4, Math.PI / 4);
+    ctx.stroke();
   }
+  ctx.restore();
+}
+
+function drawEmvChip(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number
+) {
+  ctx.save();
+  const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+  grad.addColorStop(0, '#e5e7eb');
+  grad.addColorStop(0.5, '#9ca3af');
+  grad.addColorStop(1, '#4b5563');
+
+  drawRoundedRect(ctx, x, y, w, h, 14);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Etched EMV circuit pads
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(x + w * 0.34, y);
+  ctx.lineTo(x + w * 0.34, y + h);
+  ctx.moveTo(x + w * 0.66, y);
+  ctx.lineTo(x + w * 0.66, y + h);
+  ctx.moveTo(x, y + h * 0.5);
+  ctx.lineTo(x + w * 0.34, y + h * 0.5);
+  ctx.moveTo(x + w * 0.66, y + h * 0.5);
+  ctx.lineTo(x + w, y + h * 0.5);
+  ctx.stroke();
+  ctx.restore();
 }
 
 /**
- * Generates an off-network CanvasTexture for the 3D badge face, repainting cleanly
- * if the theme mode changes or once the local portrait asset loads.
+ * Generates crisp 1024x646 front and back CanvasTextures matching the existing
+ * Black Titanium / Porcelain Titanium credit-card style pass.
  */
-export function createIdPassCardTexture(
+export function createIdPassCreditCardTextures(
   mode: 'light' | 'dark',
   onReady?: () => void
-): { texture: THREE.CanvasTexture; dispose: () => void } {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 736;
-  const ctx = canvas.getContext('2d');
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
+): {
+  frontTexture: THREE.CanvasTexture;
+  backTexture: THREE.CanvasTexture;
+  dispose: () => void;
+} {
+  const frontCanvas = document.createElement('canvas');
+  frontCanvas.width = 1024;
+  frontCanvas.height = 646;
+  const fCtx = frontCanvas.getContext('2d');
+  const frontTexture = new THREE.CanvasTexture(frontCanvas);
+  frontTexture.colorSpace = THREE.SRGBColorSpace;
+  frontTexture.anisotropy = 4;
+
+  const backCanvas = document.createElement('canvas');
+  backCanvas.width = 1024;
+  backCanvas.height = 646;
+  const bCtx = backCanvas.getContext('2d');
+  const backTexture = new THREE.CanvasTexture(backCanvas);
+  backTexture.colorSpace = THREE.SRGBColorSpace;
+  backTexture.anisotropy = 4;
 
   let avatarImg: HTMLImageElement | null = null;
   let disposed = false;
 
-  const paint = () => {
-    if (!ctx || disposed) return;
-    const w = canvas.width;
-    const h = canvas.height;
+  const paintFront = () => {
+    if (!fCtx || disposed) return;
+    const w = frontCanvas.width;
+    const h = frontCanvas.height;
     const isDark = mode === 'dark';
 
-    const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+    const bgGrad = fCtx.createLinearGradient(0, 0, w, h);
     if (isDark) {
-      bgGrad.addColorStop(0, '#0f1722');
-      bgGrad.addColorStop(0.55, '#131d29');
-      bgGrad.addColorStop(1, '#091018');
+      bgGrad.addColorStop(0, '#14181e');
+      bgGrad.addColorStop(0.5, '#1b222a');
+      bgGrad.addColorStop(1, '#0d1117');
     } else {
-      bgGrad.addColorStop(0, '#fbfaf6');
-      bgGrad.addColorStop(0.55, '#f2efe6');
-      bgGrad.addColorStop(1, '#e7e2d5');
+      bgGrad.addColorStop(0, '#ffffff');
+      bgGrad.addColorStop(0.5, '#f4f1e8');
+      bgGrad.addColorStop(1, '#ebe6da');
     }
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, w, h);
+    fCtx.fillStyle = bgGrad;
+    fCtx.fillRect(0, 0, w, h);
 
-    // Subtle diagonal machined grain
-    ctx.strokeStyle = isDark ? 'rgba(130, 177, 194, 0.06)' : 'rgba(15, 23, 42, 0.04)';
-    ctx.lineWidth = 1;
+    // Subtle brushed titanium sheen glow
+    const glow = fCtx.createRadialGradient(w * 0.72, h * 0.3, 20, w * 0.72, h * 0.3, 420);
+    glow.addColorStop(0, isDark ? 'rgba(94, 212, 198, 0.16)' : 'rgba(66, 107, 85, 0.12)');
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    fCtx.fillStyle = glow;
+    fCtx.fillRect(0, 0, w, h);
+
+    // Diagonal metallic micro grain
+    fCtx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.035)' : 'rgba(15, 23, 42, 0.035)';
+    fCtx.lineWidth = 1.5;
     for (let i = -h; i < w + h; i += 14) {
-      ctx.beginPath();
-      ctx.moveTo(i, 0);
-      ctx.lineTo(i - h * 0.4, h);
-      ctx.stroke();
+      fCtx.beginPath();
+      fCtx.moveTo(i, 0);
+      fCtx.lineTo(i - h * 0.55, h);
+      fCtx.stroke();
     }
 
-    // Card inner border
-    drawRoundedRect(ctx, 18, 18, w - 36, h - 36, 28);
-    ctx.strokeStyle = isDark ? 'rgba(116, 174, 194, 0.28)' : 'rgba(15, 118, 110, 0.24)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    // Inner hairline frame
+    drawRoundedRect(fCtx, 20, 20, w - 40, h - 40, 42);
+    fCtx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(32, 33, 31, 0.14)';
+    fCtx.lineWidth = 2.5;
+    fCtx.stroke();
 
-    // Lanyard slot cutout indicator
-    drawRoundedRect(ctx, w / 2 - 44, 34, 88, 14, 7);
-    ctx.fillStyle = isDark ? '#060a0e' : '#cbd5e1';
-    ctx.fill();
+    // Lanyard slot notch at top-center
+    drawRoundedRect(fCtx, w / 2 - 48, 34, 96, 14, 7);
+    fCtx.fillStyle = isDark ? '#06080b' : '#cbd5e1';
+    fCtx.fill();
 
-    // Header monogram + label
-    drawRoundedRect(ctx, 38, 72, 54, 54, 14);
-    ctx.fillStyle = isDark ? '#142330' : '#ffffff';
-    ctx.fill();
-    ctx.strokeStyle = isDark ? '#2a7b88' : '#0f766e';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+    // Top-left AA monogram + pass tier
+    drawRoundedRect(fCtx, 62, 66, 76, 76, 20);
+    fCtx.fillStyle = isDark ? '#0e1318' : '#f7f5f0';
+    fCtx.fill();
+    fCtx.strokeStyle = isDark ? 'rgba(157, 191, 169, 0.35)' : 'rgba(66, 107, 85, 0.35)';
+    fCtx.lineWidth = 2;
+    fCtx.stroke();
 
-    ctx.fillStyle = isDark ? '#5ed4c6' : '#0f766e';
-    ctx.font = 'bold 24px ui-monospace, SFMono-Regular, monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(PORTFOLIO_DATA.personal.monogram, 65, 108);
+    fCtx.fillStyle = isDark ? '#9dbfa9' : '#426b55';
+    fCtx.font = '700 32px ui-monospace, SFMono-Regular, monospace';
+    fCtx.textAlign = 'center';
+    fCtx.fillText(PORTFOLIO_DATA.personal.monogram, 100, 115);
 
-    ctx.textAlign = 'left';
-    ctx.fillStyle = isDark ? '#9fb5c2' : '#475569';
-    ctx.font = '600 13px ui-monospace, SFMono-Regular, monospace';
-    ctx.fillText('GCET // DEVELOPER PASS', 108, 94);
+    fCtx.textAlign = 'left';
+    fCtx.fillStyle = isDark ? '#9ca3af' : '#5f5f5b';
+    fCtx.font = '600 18px ui-monospace, SFMono-Regular, monospace';
+    fCtx.fillText(
+      isDark ? 'BLACK TITANIUM PASS' : 'PORCELAIN TITANIUM PASS',
+      158,
+      96
+    );
+    fCtx.fillStyle = isDark ? '#f0efea' : '#20211f';
+    fCtx.font = '600 24px system-ui, -apple-system, sans-serif';
+    fCtx.fillText(PORTFOLIO_DATA.personal.role, 158, 130);
 
-    ctx.fillStyle = isDark ? '#f1f5f9' : '#0f172a';
-    ctx.font = '700 18px system-ui, -apple-system, sans-serif';
-    ctx.fillText('AQUA TITANIUM EDITION', 108, 118);
+    // Contactless NFC icon top right
+    drawNfcIcon(fCtx, w - 92, 102, isDark ? '#9dbfa9' : '#426b55');
 
-    // Portrait frame
-    const pX = 38;
-    const pY = 152;
-    const pW = w - 76;
-    const pH = 266;
-    ctx.save();
-    drawRoundedRect(ctx, pX, pY, pW, pH, 22);
-    ctx.clip();
-    ctx.fillStyle = isDark ? '#0b141d' : '#dbeafe';
-    ctx.fillRect(pX, pY, pW, pH);
+    // Middle Row: EMV Metallic Chip + Name & Role + Avatar
+    drawEmvChip(fCtx, 62, 272, 118, 86);
+
+    fCtx.fillStyle = isDark ? '#f8fafc' : '#111827';
+    fCtx.font = '800 50px system-ui, -apple-system, sans-serif';
+    fCtx.fillText('ARYAN ANAND', 208, 306);
+
+    fCtx.fillStyle = isDark ? '#9dbfa9' : '#426b55';
+    fCtx.font = '600 24px ui-monospace, SFMono-Regular, monospace';
+    fCtx.fillText('B.Tech CSE • Full-Stack & Cloud', 208, 348);
+
+    // Portrait frame on right
+    const avSize = 148;
+    const avX = w - 64 - avSize;
+    const avY = 240;
+    fCtx.save();
+    drawRoundedRect(fCtx, avX, avY, avSize, avSize, 32);
+    fCtx.clip();
+    fCtx.fillStyle = isDark ? '#141513' : '#e5e7eb';
+    fCtx.fillRect(avX, avY, avSize, avSize);
 
     if (avatarImg && avatarImg.complete && avatarImg.naturalWidth > 0) {
       const imgAspect = avatarImg.naturalWidth / avatarImg.naturalHeight;
-      const boxAspect = pW / pH;
-      let drawW = pW;
-      let drawH = pH;
-      let drawX = pX;
-      let drawY = pY;
-      if (imgAspect > boxAspect) {
-        drawW = pH * imgAspect;
-        drawX = pX - (drawW - pW) / 2;
+      let drawW = avSize;
+      let drawH = avSize;
+      let drawX = avX;
+      let drawY = avY;
+      if (imgAspect > 1) {
+        drawW = avSize * imgAspect;
+        drawX = avX - (drawW - avSize) / 2;
       } else {
-        drawH = pW / imgAspect;
-        drawY = pY - (drawH - pH) * 0.14;
+        drawH = avSize / imgAspect;
+        drawY = avY - (drawH - avSize) * 0.12;
       }
-      ctx.drawImage(avatarImg, drawX, drawY, drawW, drawH);
+      fCtx.drawImage(avatarImg, drawX, drawY, drawW, drawH);
     }
-    ctx.restore();
+    fCtx.restore();
 
-    drawRoundedRect(ctx, pX, pY, pW, pH, 22);
-    ctx.strokeStyle = isDark ? 'rgba(94, 212, 198, 0.35)' : 'rgba(15, 118, 110, 0.25)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    drawRoundedRect(fCtx, avX, avY, avSize, avSize, 32);
+    fCtx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.25)' : 'rgba(32, 33, 31, 0.2)';
+    fCtx.lineWidth = 3;
+    fCtx.stroke();
 
-    // Name + role
-    ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
-    ctx.font = '800 32px system-ui, -apple-system, sans-serif';
-    ctx.fillText('ARYAN ANAND', 38, 466);
+    // Bottom Row Divider
+    fCtx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(32, 33, 31, 0.12)';
+    fCtx.lineWidth = 2;
+    fCtx.beginPath();
+    fCtx.moveTo(62, h - 134);
+    fCtx.lineTo(w - 62, h - 134);
+    fCtx.stroke();
 
-    ctx.fillStyle = isDark ? '#5ed4c6' : '#0f766e';
-    ctx.font = '600 16px ui-monospace, SFMono-Regular, monospace';
-    ctx.fillText('B.Tech CSE • Full-Stack & Cloud', 38, 496);
+    fCtx.fillStyle = isDark ? '#9ca3af' : '#5f5f5b';
+    fCtx.font = '600 17px ui-monospace, SFMono-Regular, monospace';
+    fCtx.fillText('PORTFOLIO SERIAL', 62, h - 94);
 
-    ctx.fillStyle = isDark ? '#94a3b8' : '#475569';
-    ctx.font = '500 14px system-ui, -apple-system, sans-serif';
-    ctx.fillText('Galgotias College (AKTU) • 2025–2029', 38, 524);
+    fCtx.fillStyle = isDark ? '#f0efea' : '#20211f';
+    fCtx.font = '700 28px ui-monospace, SFMono-Regular, monospace';
+    fCtx.fillText(PORTFOLIO_DATA.personal.card.cardNumber, 62, h - 54);
 
-    // Bottom info + QR box
-    ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.22)' : 'rgba(15, 23, 42, 0.12)';
-    ctx.beginPath();
-    ctx.moveTo(38, 558);
-    ctx.lineTo(w - 38, 558);
-    ctx.stroke();
+    // Right status pill
+    drawRoundedRect(fCtx, w - 266, h - 98, 204, 48, 24);
+    fCtx.fillStyle = isDark ? 'rgba(157, 191, 169, 0.15)' : 'rgba(66, 107, 85, 0.12)';
+    fCtx.fill();
+    fCtx.strokeStyle = isDark ? 'rgba(157, 191, 169, 0.42)' : 'rgba(66, 107, 85, 0.35)';
+    fCtx.lineWidth = 2;
+    fCtx.stroke();
 
-    ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
-    ctx.font = '600 12px ui-monospace, SFMono-Regular, monospace';
-    ctx.fillText('PASS SERIAL', 38, 590);
-    ctx.fillStyle = isDark ? '#e2e8f0' : '#0f172a';
-    ctx.font = '700 18px ui-monospace, SFMono-Regular, monospace';
-    ctx.fillText(PORTFOLIO_DATA.personal.card.cardNumber, 38, 616);
+    fCtx.fillStyle = isDark ? '#9dbfa9' : '#426b55';
+    fCtx.font = '700 18px ui-monospace, SFMono-Regular, monospace';
+    fCtx.textAlign = 'center';
+    fCtx.fillText('DEVELOPER PASS', w - 164, h - 67);
+    fCtx.textAlign = 'left';
 
-    ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
-    ctx.font = '600 12px ui-monospace, SFMono-Regular, monospace';
-    ctx.fillText('GITHUB', 38, 656);
-    ctx.fillStyle = isDark ? '#5ed4c6' : '#0f766e';
-    ctx.font = '600 15px ui-monospace, SFMono-Regular, monospace';
-    ctx.fillText(`@${PORTFOLIO_DATA.personal.handle}`, 38, 680);
-
-    // Mini QR block bottom right
-    drawRoundedRect(ctx, w - 148, 578, 110, 110, 14);
-    ctx.fillStyle = isDark ? '#f8fafc' : '#ffffff';
-    ctx.fill();
-    drawQrGrid(ctx, w - 138, 588, 90, '#0f172a');
-
-    texture.needsUpdate = true;
+    frontTexture.needsUpdate = true;
     onReady?.();
   };
 
-  paint();
+  const paintBack = () => {
+    if (!bCtx || disposed) return;
+    const w = backCanvas.width;
+    const h = backCanvas.height;
+    const isDark = mode === 'dark';
+
+    bCtx.fillStyle = isDark ? '#111419' : '#f3f0e8';
+    bCtx.fillRect(0, 0, w, h);
+
+    // Magnetic stripe
+    bCtx.fillStyle = isDark ? '#050709' : '#1f2937';
+    bCtx.fillRect(0, 82, w, 92);
+
+    drawRoundedRect(bCtx, 20, 20, w - 40, h - 40, 42);
+    bCtx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(32, 33, 31, 0.14)';
+    bCtx.lineWidth = 2.5;
+    bCtx.stroke();
+
+    bCtx.fillStyle = isDark ? '#9ca3af' : '#5f5f5b';
+    bCtx.font = '600 22px ui-monospace, SFMono-Regular, monospace';
+    bCtx.fillText('INSTITUTION', 64, 274);
+    bCtx.fillText('GITHUB', 64, 344);
+    bCtx.fillText('LOCATION', 64, 414);
+
+    bCtx.textAlign = 'right';
+    bCtx.fillStyle = isDark ? '#f0efea' : '#111827';
+    bCtx.fillText('GCET (AKTU) • 2025–2029', w - 64, 274);
+    bCtx.fillStyle = isDark ? '#9dbfa9' : '#426b55';
+    bCtx.fillText(`@${PORTFOLIO_DATA.personal.handle}`, w - 64, 344);
+    bCtx.fillStyle = isDark ? '#f0efea' : '#111827';
+    bCtx.fillText('Jammu / Greater Noida, IN', w - 64, 414);
+    bCtx.textAlign = 'left';
+
+    bCtx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(32, 33, 31, 0.12)';
+    bCtx.beginPath();
+    bCtx.moveTo(64, h - 108);
+    bCtx.lineTo(w - 64, h - 108);
+    bCtx.stroke();
+
+    bCtx.fillStyle = isDark ? '#9dbfa9' : '#426b55';
+    bCtx.font = '600 20px ui-monospace, SFMono-Regular, monospace';
+    bCtx.fillText('ARYAN ANAND // PORTFOLIO PASS', 64, h - 56);
+
+    backTexture.needsUpdate = true;
+  };
+
+  paintFront();
+  paintBack();
 
   avatarImg = new Image();
   avatarImg.crossOrigin = 'anonymous';
   avatarImg.onload = () => {
-    paint();
+    paintFront();
   };
   avatarImg.src = PORTFOLIO_DATA.personal.avatar;
 
   return {
-    texture,
+    frontTexture,
+    backTexture,
     dispose: () => {
       disposed = true;
-      texture.dispose();
+      frontTexture.dispose();
+      backTexture.dispose();
     },
   };
 }

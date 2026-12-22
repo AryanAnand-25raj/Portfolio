@@ -20,7 +20,23 @@ import {
   ImpulseVector,
   PassSeasonMode,
 } from './id-pass-types';
-import { createIdPassCardTexture } from './create-pass-texture';
+import { createIdPassCreditCardTextures } from './create-pass-texture';
+
+function createRoundedCardShape(width: number, height: number, radius: number): THREE.Shape {
+  const s = new THREE.Shape();
+  const hw = width / 2;
+  const hh = height / 2;
+  s.moveTo(-hw + radius, -hh);
+  s.lineTo(hw - radius, -hh);
+  s.quadraticCurveTo(hw, -hh, hw, -hh + radius);
+  s.lineTo(hw, hh - radius);
+  s.quadraticCurveTo(hw, hh, hw - radius, hh);
+  s.lineTo(-hw + radius, hh);
+  s.quadraticCurveTo(-hw, hh, -hw, hh - radius);
+  s.lineTo(-hw, -hh + radius);
+  s.quadraticCurveTo(-hw, -hh, -hw + radius, -hh);
+  return s;
+}
 
 interface IdPassCanvasProps {
   themeMode: 'light' | 'dark';
@@ -223,7 +239,7 @@ function UnderwaterTankContent({
   useRopeJoint(seg0Ref, seg1Ref, [[0, 0, 0], [0, 0, 0], segLen]);
   useRopeJoint(seg1Ref, seg2Ref, [[0, 0, 0], [0, 0, 0], segLen]);
   useRopeJoint(seg2Ref, seg3Ref, [[0, 0, 0], [0, 0, 0], segLen]);
-  useSphericalJoint(seg3Ref, cardRef, [[0, -0.05, 0], [0, 1.12, 0]]);
+  useSphericalJoint(seg3Ref, cardRef, [[0, -0.05, 0], [0, 0.80, 0]]);
 
   // Pre-allocated math objects for zero-GC per-frame updates
   const dragStateRef = useRef<{
@@ -259,7 +275,7 @@ function UnderwaterTankContent({
   const tempCamDir = useMemo(() => new THREE.Vector3(), []);
   const tempCardAnchor = useMemo(() => new THREE.Vector3(), []);
   const tempCardQuat = useMemo(() => new THREE.Quaternion(), []);
-  const tempLocalTop = useMemo(() => new THREE.Vector3(0, 1.07, 0), []);
+  const tempLocalTop = useMemo(() => new THREE.Vector3(0, 0.77, 0), []);
   const tempDummy = useMemo(() => new THREE.Object3D(), []);
   const simTimeRef = useRef(0);
 
@@ -271,17 +287,54 @@ function UnderwaterTankContent({
   const reducedRef = useRef<boolean>(reducedMotion);
   reducedRef.current = reducedMotion;
 
-  // Card canvas texture (re-created only on mount / theme toggle)
-  const cardTexture = useMemo(() => {
-    return createIdPassCardTexture(themeMode, () => {
+  // Card canvas textures (re-created only on mount / theme toggle)
+  const cardTextures = useMemo(() => {
+    return createIdPassCreditCardTextures(themeMode, () => {
       wakeUntilRef.current = Math.max(wakeUntilRef.current, performance.now() + 300);
       invalidate();
     });
   }, [themeMode, invalidate, wakeUntilRef]);
 
   useEffect(() => {
-    return () => cardTexture.dispose();
-  }, [cardTexture]);
+    return () => cardTextures.dispose();
+  }, [cardTextures]);
+
+  // Chamfered rounded titanium credit-card body + UV-normalized rounded face geometry (1.586:1)
+  const { cardBodyGeometry, cardFaceGeometry } = useMemo(() => {
+    const w = 2.38;
+    const h = 1.50;
+    const bodyShape = createRoundedCardShape(w, h, 0.14);
+    const bodyGeom = new THREE.ExtrudeGeometry(bodyShape, {
+      depth: 0.038,
+      bevelEnabled: true,
+      bevelThickness: 0.012,
+      bevelSize: 0.012,
+      bevelSegments: 4,
+      curveSegments: 16,
+    });
+    bodyGeom.center();
+
+    const fw = 2.32;
+    const fh = 1.44;
+    const faceShape = createRoundedCardShape(fw, fh, 0.12);
+    const faceGeom = new THREE.ShapeGeometry(faceShape, 16);
+    const pos = faceGeom.attributes.position;
+    const uvs = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i++) {
+      uvs[i * 2] = (pos.getX(i) + fw / 2) / fw;
+      uvs[i * 2 + 1] = (pos.getY(i) + fh / 2) / fh;
+    }
+    faceGeom.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+
+    return { cardBodyGeometry: bodyGeom, cardFaceGeometry: faceGeom };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      cardBodyGeometry.dispose();
+      cardFaceGeometry.dispose();
+    };
+  }, [cardBodyGeometry, cardFaceGeometry]);
 
   // Procedural pre-allocated lanyard ribbon BufferGeometry (30 samples, 2 vertices per sample)
   const ribbonSegments = 30;
@@ -853,43 +906,40 @@ function UnderwaterTankContent({
         linearDamping={1.45}
         angularDamping={1.9}
       >
-        <CuboidCollider args={[0.74, 1.06, 0.045]} mass={1.1} restitution={0.12} />
+        <CuboidCollider args={[1.19, 0.75, 0.045]} mass={1.15} restitution={0.12} />
 
-        {/* Badge body with interactive drag handlers */}
+        {/* Horizontal Credit-Card Titanium Body with Interactive Drag */}
         <group onPointerDown={handleCardPointerDown}>
           {/* Top metal swivel clip */}
-          <mesh position={[0, 1.11, 0]}>
-            <boxGeometry args={[0.26, 0.11, 0.08]} />
-            <meshStandardMaterial color="#94a3b8" metalness={0.88} roughness={0.24} />
+          <mesh position={[0, 0.79, 0]}>
+            <boxGeometry args={[0.28, 0.11, 0.08]} />
+            <meshStandardMaterial color="#94a3b8" metalness={0.88} roughness={0.22} />
           </mesh>
 
-          {/* Front & Back Card Slab */}
-          <mesh>
-            <boxGeometry args={[1.48, 2.12, 0.06]} />
+          {/* Rounded-Edge Extruded Titanium Credit Card Slab */}
+          <mesh geometry={cardBodyGeometry}>
             <meshStandardMaterial
-              color={isDark ? '#0f172a' : '#e2e8f0'}
-              metalness={0.55}
-              roughness={0.32}
+              color={isDark ? '#1e242c' : '#d6d2c7'}
+              metalness={0.76}
+              roughness={0.24}
             />
           </mesh>
 
-          {/* High-DPI Crisp Pass Face */}
-          <mesh position={[0, 0, 0.032]}>
-            <planeGeometry args={[1.42, 2.04]} />
+          {/* Crisp Rounded Front Credit Card Face */}
+          <mesh position={[0, 0, 0.032]} geometry={cardFaceGeometry}>
             <meshStandardMaterial
-              map={cardTexture.texture}
+              map={cardTextures.frontTexture}
               roughness={0.28}
-              metalness={0.12}
+              metalness={0.18}
             />
           </mesh>
 
-          {/* Minimalist Rear Titanium Face */}
-          <mesh position={[0, 0, -0.032]} rotation={[0, Math.PI, 0]}>
-            <planeGeometry args={[1.42, 2.04]} />
+          {/* Crisp Rounded Rear Credit Card Face (magnetic stripe & seal) */}
+          <mesh position={[0, 0, -0.032]} rotation={[0, Math.PI, 0]} geometry={cardFaceGeometry}>
             <meshStandardMaterial
-              color={isDark ? '#1e293b' : '#cbd5e1'}
-              roughness={0.38}
-              metalness={0.62}
+              map={cardTextures.backTexture}
+              roughness={0.34}
+              metalness={0.22}
             />
           </mesh>
         </group>

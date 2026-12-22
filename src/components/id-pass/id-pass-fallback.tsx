@@ -1,8 +1,9 @@
 'use client';
 
 import React from 'react';
-import { Snowflake, Waves } from 'lucide-react';
+import { ShieldCheck, Snowflake, Wifi } from 'lucide-react';
 import { PORTFOLIO_DATA } from '@/data/portfolio-data';
+import { usePortfolioTheme } from '@/context/theme-context';
 import { PassSeasonMode, ID_PASS_PHYSICS_CONFIG } from './id-pass-types';
 
 interface IdPassStaticFallbackProps {
@@ -13,8 +14,8 @@ interface IdPassStaticFallbackProps {
 }
 
 /**
- * Accessible, zero-WebGL DOM/CSS fallback tank for Suspense loading,
- * WebGL failure, or low-capability environments.
+ * Accessible zero-WebGL credit-card tank fallback for Suspense loading,
+ * WebGL failures, or low-capability environments.
  */
 export function IdPassStaticFallback({
   mode,
@@ -22,110 +23,137 @@ export function IdPassStaticFallback({
   reason = 'loading',
   onTapPass,
 }: IdPassStaticFallbackProps) {
+  const { mode: themeMode } = usePortfolioTheme();
   const isFrozen = mode === 'frozen';
 
   return (
     <div
       aria-hidden="true"
       onClick={onTapPass}
-      className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-[22px] border border-hairline bg-gradient-to-b from-[#071824] via-[#0a2334] to-[#06121b] p-6 text-slate-100 select-none"
+      className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-[22px] border border-hairline bg-gradient-to-b from-[#071824] via-[#0a2334] to-[#06121b] p-5 text-slate-100 select-none"
     >
       {/* Subtle underwater light cone */}
       <div
-        className="pointer-events-none absolute -top-12 left-1/2 h-64 w-72 -translate-x-1/2 rounded-full blur-3xl transition-colors duration-500"
+        className="pointer-events-none absolute -top-14 left-1/2 h-72 w-80 -translate-x-1/2 rounded-full blur-3xl transition-colors duration-500"
         style={{
           background: isFrozen
-            ? 'radial-gradient(circle, rgba(186,230,253,0.22), transparent 70%)'
+            ? 'radial-gradient(circle, rgba(186,230,253,0.24), transparent 70%)'
             : 'radial-gradient(circle, rgba(45,212,191,0.24), transparent 70%)',
         }}
       />
 
       {/* Lanyard strap top */}
-      <div className="relative z-10 flex flex-col items-center">
+      <div className="relative z-10 flex flex-col items-center -mb-1">
         <div className="h-3 w-3 rounded-full border border-teal-300/60 bg-slate-900 shadow" />
-        <div className="h-12 w-3 bg-gradient-to-b from-slate-700 via-teal-600/70 to-slate-800 rounded-b-sm" />
-        <div className="h-2.5 w-6 rounded-sm border border-slate-400/50 bg-slate-700" />
+        <div className="h-14 w-3.5 bg-gradient-to-b from-slate-700 via-teal-600/75 to-slate-800 rounded-b-sm" />
+        <div className="h-2.5 w-8 rounded-sm border border-slate-400/50 bg-slate-700" />
       </div>
 
-      {/* Hanging static miniature pass */}
-      <div
-        className="relative z-10 w-56 rounded-2xl border p-4 shadow-2xl transition-all duration-300"
-        style={{
-          borderColor: isFrozen ? 'rgba(186,230,253,0.55)' : 'rgba(94,234,212,0.35)',
-          background: isFrozen
-            ? 'linear-gradient(155deg, rgba(18,38,56,0.95), rgba(11,22,34,0.97))'
-            : 'linear-gradient(155deg, rgba(15,27,38,0.94), rgba(9,16,24,0.98))',
-        }}
-      >
-        <div className="flex items-center justify-between mb-3">
-          <span className="font-mono text-[10px] tracking-widest text-teal-300">
-            {`${PORTFOLIO_DATA.personal.monogram} // AQUA PASS`}
-          </span>
-          {isFrozen ? (
-            <Snowflake className="h-3.5 w-3.5 text-sky-200" />
-          ) : (
-            <Waves className="h-3.5 w-3.5 text-teal-300" />
-          )}
-        </div>
+      {/* Hanging Credit-Card Style Pass (matches existing Titanium Pass) */}
+      <div className="relative z-10 aspect-[1.586/1] w-full max-w-[360px] overflow-hidden rounded-3xl border border-hairline bg-gradient-to-br from-surface via-surface-alt to-surface p-5 shadow-2xl">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-20 bg-[repeating-linear-gradient(125deg,rgba(128,128,128,0.06)_0px,rgba(128,128,128,0.06)_1px,transparent_1px,transparent_4px)]"
+        />
 
-        <div className="mb-3 h-28 w-full overflow-hidden rounded-xl border border-white/10 bg-slate-900">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={PORTFOLIO_DATA.personal.avatar}
-            alt=""
-            className="h-full w-full object-cover object-top"
-          />
-        </div>
+        <div className="relative z-10 flex h-full flex-col justify-between">
+          <div className="flex items-start justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-hairline bg-canvas font-mono text-xs font-bold text-brand">
+                {PORTFOLIO_DATA.personal.monogram}
+              </div>
+              <div>
+                <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-ink-secondary">
+                  {themeMode === 'dark' ? 'Black Titanium Pass' : 'Porcelain Titanium Pass'}
+                </p>
+                <p className="text-xs font-semibold text-ink">
+                  {PORTFOLIO_DATA.personal.role}
+                </p>
+              </div>
+            </div>
+            {isFrozen ? (
+              <Snowflake className="h-4 w-4 text-sky-400" />
+            ) : (
+              <Wifi className="h-4 w-4 rotate-90 text-brand" />
+            )}
+          </div>
 
-        <p className="text-sm font-bold tracking-tight text-white">
-          {PORTFOLIO_DATA.personal.name}
-        </p>
-        <p className="font-mono text-[10px] text-teal-300/90 mt-0.5">
-          B.Tech CSE • Full-Stack &amp; Cloud
-        </p>
-        <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2 font-mono text-[9px] text-slate-400">
-          <span>{PORTFOLIO_DATA.personal.card.cardNumber}</span>
-          <span>@{PORTFOLIO_DATA.personal.handle}</span>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="h-8 w-10 rounded-lg border border-hairline bg-gradient-to-br from-slate-200 via-slate-400 to-slate-600 p-1 shadow-inner" />
+              <div>
+                <p className="text-base font-bold tracking-[0.06em] text-ink">
+                  ARYAN ANAND
+                </p>
+                <p className="font-mono text-[10px] text-brand">
+                  B.Tech CSE • Full-Stack &amp; Cloud
+                </p>
+              </div>
+            </div>
+            <div className="h-12 w-12 shrink-0 overflow-hidden rounded-2xl border border-hairline bg-canvas">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={PORTFOLIO_DATA.personal.avatar}
+                alt=""
+                className="h-full w-full object-cover object-top"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-end justify-between border-t border-hairline pt-2.5">
+            <div>
+              <p className="font-mono text-[9px] uppercase tracking-wider text-ink-secondary">
+                Portfolio Serial
+              </p>
+              <p className="font-mono text-[11px] tracking-widest text-ink">
+                {PORTFOLIO_DATA.personal.card.cardNumber}
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1 rounded-full border border-brand/30 bg-brand/10 px-2.5 py-0.5 font-mono text-[9px] text-brand">
+              <ShieldCheck className="h-3 w-3" />
+              Developer Pass
+            </span>
+          </div>
         </div>
 
         {/* SVG ice frost & cracks layer when frozen */}
         {isFrozen && (
           <svg
-            viewBox="0 0 220 300"
-            className="pointer-events-none absolute inset-0 h-full w-full rounded-2xl"
+            viewBox="0 0 360 227"
+            className="pointer-events-none absolute inset-0 h-full w-full rounded-3xl"
           >
             <rect
               x="0"
               y="0"
-              width="220"
-              height="300"
-              rx="16"
-              fill="rgba(186, 230, 253, 0.14)"
+              width="360"
+              height="227"
+              rx="24"
+              fill="rgba(186, 230, 253, 0.16)"
               stroke="rgba(224, 242, 254, 0.55)"
               strokeWidth="3"
             />
             {crackLevel >= 1 && (
               <path
-                d="M18 28 L56 66 L44 102 M186 240 L146 202 L162 170"
+                d="M24 26 L76 62 L62 104 M330 198 L272 162 L290 128"
                 fill="none"
                 stroke="rgba(224, 242, 254, 0.85)"
-                strokeWidth="1.6"
+                strokeWidth="1.8"
               />
             )}
             {crackLevel >= 2 && (
               <path
-                d="M200 44 L152 88 L170 124 M28 260 L78 214 L60 184"
+                d="M336 32 L268 74 L288 112 M34 198 L108 154 L88 122"
                 fill="none"
                 stroke="rgba(224, 242, 254, 0.9)"
-                strokeWidth="1.8"
+                strokeWidth="2"
               />
             )}
             {crackLevel >= 3 && (
               <path
-                d="M56 66 L108 118 L92 162 M152 88 L114 134 L132 176"
+                d="M76 62 L166 112 L148 156 M268 74 L194 122 L212 168"
                 fill="none"
                 stroke="rgba(240, 249, 255, 0.95)"
-                strokeWidth="2"
+                strokeWidth="2.2"
               />
             )}
           </svg>
@@ -133,12 +161,12 @@ export function IdPassStaticFallback({
       </div>
 
       {/* Subtle status pill */}
-      <p className="relative z-10 mt-4 rounded-full border border-white/15 bg-black/40 px-3 py-1 font-mono text-[10px] text-slate-300 backdrop-blur-sm">
-        {reason === 'loading' && 'Loading interactive 3D tank…'}
+      <p className="relative z-10 mt-4 rounded-full border border-white/15 bg-black/45 px-3 py-1 font-mono text-[10px] text-slate-300 backdrop-blur-sm">
+        {reason === 'loading' && 'Loading interactive 3D pass…'}
         {reason === 'webgl-unavailable' &&
           (isFrozen
             ? `Static Tank Fallback • Frozen (${crackLevel}/${ID_PASS_PHYSICS_CONFIG.maxCrackLevel} cracks)`
-            : 'Static Tank Fallback • Semantic ID Pass Active')}
+            : 'Static Tank Fallback • Credit Pass Active')}
         {reason === 'reduced-motion' && 'Reduced Motion Tank • Calm Accessible View'}
       </p>
     </div>
