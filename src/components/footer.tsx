@@ -7,6 +7,7 @@ import { PORTFOLIO_DATA } from '@/data/portfolio-data';
 import { MagneticWrapper } from '@/components/ui/magnetic-button';
 import { XLogoIcon, ThreadsLogoIcon } from '@/components/ui/social-icons';
 import { fadeUp, VIEWPORT_CONFIG } from '@/lib/animations';
+import { WordMaskReveal } from '@/components/ui/wispr-motion';
 
 export function Footer() {
   const scrollToTop = () => {
@@ -32,7 +33,12 @@ export function Footer() {
               {PORTFOLIO_DATA.personal.status}
             </p>
             <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-ink max-w-2xl">
-              Open to software engineering internships, hackathon teams, and open-source collaboration.
+              <WordMaskReveal
+                segments={[
+                  { text: 'Open to software engineering internships, hackathon teams, and' },
+                  { text: 'open-source collaboration.', accent: true },
+                ]}
+              />
             </h3>
             <p className="text-sm text-ink-secondary mt-2">
               Reach out at{' '}

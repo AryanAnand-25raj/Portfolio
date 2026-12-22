@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { PORTFOLIO_DATA } from '@/data/portfolio-data';
 import { XLogoIcon, ThreadsLogoIcon } from '@/components/ui/social-icons';
+import { WordMaskReveal, MaskedLineReveal } from '@/components/ui/wispr-motion';
 import {
   copyTextSafe,
   shareContent,
@@ -242,11 +243,18 @@ export function ContactSection() {
             <span>06 // GET IN TOUCH</span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-ink">
-            Let&apos;s Connect &amp; Build Together
+            <WordMaskReveal
+              segments={[
+                { text: "Let's Connect &" },
+                { text: 'Build Together', accent: true },
+              ]}
+            />
           </h2>
-          <p className="text-ink-secondary text-sm sm:text-base max-w-xl mt-2">
-            Open to software engineering internships, hackathon teams, and open-source collaboration.
-          </p>
+          <MaskedLineReveal delay={0.08}>
+            <p className="text-ink-secondary text-sm sm:text-base max-w-xl mt-2">
+              Open to software engineering internships, hackathon teams, and open-source collaboration.
+            </p>
+          </MaskedLineReveal>
         </div>
 
         <button
@@ -488,7 +496,7 @@ export function ContactSection() {
                     aria-invalid={Boolean(touched.name && fieldErrors.name)}
                     aria-describedby="contact-name-error"
                     placeholder="Alex Morgan"
-                    className="w-full rounded-2xl border border-hairline bg-canvas px-4 py-3 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
+                    className="w-full rounded-2xl border border-hairline bg-canvas px-4 py-3 text-sm text-ink placeholder:text-ink-muted transition-all duration-200 focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none"
                   />
                   {touched.name && fieldErrors.name && (
                     <p
@@ -521,7 +529,7 @@ export function ContactSection() {
                     aria-invalid={Boolean(touched.email && fieldErrors.email)}
                     aria-describedby="contact-email-error"
                     placeholder="alex@company.com"
-                    className="w-full rounded-2xl border border-hairline bg-canvas px-4 py-3 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
+                    className="w-full rounded-2xl border border-hairline bg-canvas px-4 py-3 text-sm text-ink placeholder:text-ink-muted transition-all duration-200 focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none"
                   />
                   {touched.email && fieldErrors.email && (
                     <p
@@ -560,7 +568,7 @@ export function ContactSection() {
                   aria-invalid={Boolean(touched.message && fieldErrors.message)}
                   aria-describedby="contact-message-error"
                   placeholder="Share details about your internship role, project, or collaboration..."
-                  className="w-full rounded-2xl border border-hairline bg-canvas px-4 py-3 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none resize-none"
+                  className="w-full rounded-2xl border border-hairline bg-canvas px-4 py-3 text-sm text-ink placeholder:text-ink-muted transition-all duration-200 focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none resize-none"
                 />
                 {touched.message && fieldErrors.message && (
                   <p

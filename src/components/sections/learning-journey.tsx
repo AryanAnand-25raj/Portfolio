@@ -5,6 +5,7 @@ import { motion, useScroll, useSpring } from 'framer-motion';
 import { GitCommit, CheckCircle2, Clock } from 'lucide-react';
 import { PORTFOLIO_DATA } from '@/data/portfolio-data';
 import { fadeUp, slideRight, VIEWPORT_CONFIG } from '@/lib/animations';
+import { WordMaskReveal, MaskedLineReveal } from '@/components/ui/wispr-motion';
 
 export function LearningJourney() {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -28,11 +29,18 @@ export function LearningJourney() {
           <span>04 // LEARNING JOURNEY</span>
         </div>
         <h2 className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-ink">
-          Engineering Progression Timeline
+          <WordMaskReveal
+            segments={[
+              { text: 'Engineering Progression' },
+              { text: 'Timeline', accent: true },
+            ]}
+          />
         </h2>
-        <p className="text-ink-secondary text-sm sm:text-base max-w-xl mt-2">
-          A structured progression from core programming fundamentals to full-stack architecture, cloud Linux systems, and applied ML.
-        </p>
+        <MaskedLineReveal delay={0.08}>
+          <p className="text-ink-secondary text-sm sm:text-base max-w-xl mt-2">
+            A structured progression from core programming fundamentals to full-stack architecture, cloud Linux systems, and applied ML.
+          </p>
+        </MaskedLineReveal>
       </motion.div>
 
       <div ref={containerRef} className="relative space-y-6">
@@ -62,7 +70,7 @@ export function LearningJourney() {
               {item.step}
             </div>
 
-            <div className="rounded-3xl border border-hairline bg-surface p-6 shadow-surface-sm transition-all duration-300 hover:border-brand/45">
+            <div className="rounded-3xl border border-hairline bg-surface p-6 shadow-surface-sm transition-all duration-300 hover:border-brand/50 hover:shadow-surface-md">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div>
                   <span className="font-mono text-[11px] uppercase tracking-wider text-brand">

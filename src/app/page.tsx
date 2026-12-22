@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { motion, MotionConfig } from 'framer-motion';
+import React, { useEffect, useRef, useState } from 'react';
+import { motion, MotionConfig, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { IosNavbar } from '@/components/navbar/ios-navbar';
 import { InteractiveBackground } from '@/components/background/interactive-background';
 import { DigitalIdCard } from '@/components/intro/digital-id-card';
@@ -16,11 +16,11 @@ import { PORTFOLIO_DATA } from '@/data/portfolio-data';
 import { MagneticWrapper } from '@/components/ui/magnetic-button';
 import { RotatingRole } from '@/components/ui/rotating-role';
 import { Movable3DPortrait } from '@/components/ui/movable-3d-portrait';
+import { WordMaskReveal, MaskedLineReveal } from '@/components/ui/wispr-motion';
 import {
   pageTransition,
   staggerContainer,
   staggerChildren,
-  blurSharp,
 } from '@/lib/animations';
 import {
   ArrowRight,
@@ -31,6 +31,78 @@ import {
   Cloud,
   Cpu,
 } from 'lucide-react';
+
+function HeroParallaxColumn({ photoPopKey }: { photoPopKey: number }) {
+  const heroPortraitRef = useRef<HTMLDivElement | null>(null);
+  const shouldReduceMotion = useReducedMotion();
+  const { scrollYProgress: heroScrollProgress } = useScroll({
+    target: heroPortraitRef,
+    offset: ['start end', 'end start'],
+  });
+  const heroParallaxY = useTransform(heroScrollProgress, [0, 1], [-12, 26]);
+
+  return (
+    <motion.div
+      ref={heroPortraitRef}
+      style={{ y: shouldReduceMotion ? 0 : heroParallaxY }}
+      className="lg:col-span-5 relative mx-auto w-full max-w-sm"
+    >
+      <Movable3DPortrait
+        src={PORTFOLIO_DATA.personal.avatarCutout}
+        fallbackSrc={PORTFOLIO_DATA.personal.avatar}
+        alt={PORTFOLIO_DATA.personal.name}
+        aspectClassName="aspect-square"
+        loading="eager"
+        popTriggerKey={photoPopKey}
+        footer={
+          <div className="flex items-center justify-between rounded-2xl border border-hairline bg-surface/90 backdrop-blur-xl px-4 py-3 shadow-surface-md">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-wider text-ink-secondary">
+                B.Tech CSE • AKTU
+              </p>
+              <p className="text-sm font-semibold text-ink">
+                Galgotias College (2025–2029)
+              </p>
+            </div>
+            <span className="rounded-xl border border-brand/30 bg-brand/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-brand">
+              AA // PORTFOLIO
+            </span>
+          </div>
+        }
+      >
+        <motion.div
+          animate={{ y: [0, -6, 0] }}
+          transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
+          style={{ transform: 'translateZ(48px)' }}
+          className="pointer-events-none hidden sm:flex items-center gap-2 rounded-2xl border border-hairline bg-surface/95 backdrop-blur-xl px-3.5 py-2 shadow-surface-md absolute -left-6 top-8"
+        >
+          <Terminal className="h-4 w-4 text-brand" />
+          <span className="font-mono text-[11px] text-ink">HTML, CSS &amp; JavaScript</span>
+        </motion.div>
+
+        <motion.div
+          animate={{ y: [0, 6, 0] }}
+          transition={{ duration: 5.2, repeat: Infinity, ease: 'easeInOut' }}
+          style={{ transform: 'translateZ(52px)' }}
+          className="pointer-events-none hidden sm:flex items-center gap-2 rounded-2xl border border-hairline bg-surface/95 backdrop-blur-xl px-3.5 py-2 shadow-surface-md absolute -right-5 bottom-24"
+        >
+          <Cloud className="h-4 w-4 text-brand" />
+          <span className="font-mono text-[11px] text-ink">MERN Stack</span>
+        </motion.div>
+
+        <motion.div
+          animate={{ y: [0, -5, 0] }}
+          transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut' }}
+          style={{ transform: 'translateZ(44px)' }}
+          className="pointer-events-none hidden sm:flex items-center gap-2 rounded-2xl border border-hairline bg-surface/95 backdrop-blur-xl px-3.5 py-2 shadow-surface-md absolute -left-4 bottom-20"
+        >
+          <Cpu className="h-4 w-4 text-brand" />
+          <span className="font-mono text-[11px] text-ink">Python ML</span>
+        </motion.div>
+      </Movable3DPortrait>
+    </motion.div>
+  );
+}
 
 export default function HomePage() {
   const [isPortfolioOpen, setIsPortfolioOpen] = useState(false);
@@ -137,11 +209,11 @@ export default function HomePage() {
                         {PORTFOLIO_DATA.personal.title}
                       </motion.p>
 
-                      <motion.h1
-                        variants={blurSharp}
-                        className="mt-3 text-4xl sm:text-5xl md:text-6xl font-bold tracking-[-0.03em] text-ink leading-[1.06]"
-                      >
-                        ARYAN ANAND
+                      <h1 className="mt-3 text-4xl sm:text-5xl md:text-[3.75rem] font-bold tracking-[-0.035em] text-ink leading-[1.06]">
+                        <WordMaskReveal
+                          trigger="mount"
+                          segments={[{ text: 'ARYAN ANAND' }]}
+                        />
                         <span className="block mt-2 text-2xl sm:text-3xl md:text-4xl font-semibold text-brand">
                           <RotatingRole
                             roles={[
@@ -151,14 +223,13 @@ export default function HomePage() {
                             ]}
                           />
                         </span>
-                      </motion.h1>
+                      </h1>
 
-                      <motion.p
-                        variants={staggerChildren}
-                        className="mt-5 text-sm sm:text-base leading-relaxed text-ink-secondary max-w-2xl mx-auto lg:mx-0"
-                      >
-                        {PORTFOLIO_DATA.personal.headline}
-                      </motion.p>
+                      <MaskedLineReveal delay={0.14}>
+                        <p className="mt-5 text-sm sm:text-base leading-relaxed text-ink-secondary max-w-2xl mx-auto lg:mx-0">
+                          {PORTFOLIO_DATA.personal.headline}
+                        </p>
+                      </MaskedLineReveal>
 
                       <motion.div
                         variants={staggerChildren}
@@ -209,61 +280,7 @@ export default function HomePage() {
                     </motion.div>
 
                     {/* Right: Background-Free 3D Movable & Pop-Up Portrait (5 cols) */}
-                    <div className="lg:col-span-5 relative mx-auto w-full max-w-sm">
-                      <Movable3DPortrait
-                        src={PORTFOLIO_DATA.personal.avatarCutout}
-                        fallbackSrc={PORTFOLIO_DATA.personal.avatar}
-                        alt={PORTFOLIO_DATA.personal.name}
-                        aspectClassName="aspect-square"
-                        loading="eager"
-                        popTriggerKey={photoPopKey}
-                        footer={
-                          <div className="flex items-center justify-between rounded-2xl border border-hairline bg-surface/90 backdrop-blur-xl px-4 py-3 shadow-surface-md">
-                            <div>
-                              <p className="font-mono text-[10px] uppercase tracking-wider text-ink-secondary">
-                                B.Tech CSE • AKTU
-                              </p>
-                              <p className="text-sm font-semibold text-ink">
-                                Galgotias College (2025–2029)
-                              </p>
-                            </div>
-                            <span className="rounded-xl border border-brand/30 bg-brand/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-brand">
-                              AA // PORTFOLIO
-                            </span>
-                          </div>
-                        }
-                      >
-                        <motion.div
-                          animate={{ y: [0, -6, 0] }}
-                          transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
-                          style={{ transform: 'translateZ(48px)' }}
-                          className="pointer-events-none hidden sm:flex items-center gap-2 rounded-2xl border border-hairline bg-surface/95 backdrop-blur-xl px-3.5 py-2 shadow-surface-md absolute -left-6 top-8"
-                        >
-                          <Terminal className="h-4 w-4 text-brand" />
-                          <span className="font-mono text-[11px] text-ink">HTML, CSS &amp; JavaScript</span>
-                        </motion.div>
-
-                        <motion.div
-                          animate={{ y: [0, 6, 0] }}
-                          transition={{ duration: 5.2, repeat: Infinity, ease: 'easeInOut' }}
-                          style={{ transform: 'translateZ(52px)' }}
-                          className="pointer-events-none hidden sm:flex items-center gap-2 rounded-2xl border border-hairline bg-surface/95 backdrop-blur-xl px-3.5 py-2 shadow-surface-md absolute -right-5 bottom-24"
-                        >
-                          <Cloud className="h-4 w-4 text-brand" />
-                          <span className="font-mono text-[11px] text-ink">MERN Stack</span>
-                        </motion.div>
-
-                        <motion.div
-                          animate={{ y: [0, -5, 0] }}
-                          transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut' }}
-                          style={{ transform: 'translateZ(44px)' }}
-                          className="pointer-events-none hidden sm:flex items-center gap-2 rounded-2xl border border-hairline bg-surface/95 backdrop-blur-xl px-3.5 py-2 shadow-surface-md absolute -left-4 bottom-20"
-                        >
-                          <Cpu className="h-4 w-4 text-brand" />
-                          <span className="font-mono text-[11px] text-ink">Python ML</span>
-                        </motion.div>
-                      </Movable3DPortrait>
-                    </div>
+                    <HeroParallaxColumn photoPopKey={photoPopKey} />
                   </div>
                 </section>
 

@@ -1,9 +1,14 @@
 'use client';
 
-import React from 'react';
-import { motion } from 'framer-motion';
+import React, { useRef } from 'react';
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { User, GraduationCap, MapPin, Terminal, ArrowUpRight } from 'lucide-react';
 import { PORTFOLIO_DATA } from '@/data/portfolio-data';
+import {
+  WordMaskReveal,
+  ScrollWordHighlight,
+  MaskedLineReveal,
+} from '@/components/ui/wispr-motion';
 import {
   fadeUp,
   staggerContainer,
@@ -19,6 +24,14 @@ const PROFILE_HIGHLIGHTS = [
 ];
 
 export function AboutSection() {
+  const photoWrapRef = useRef<HTMLDivElement | null>(null);
+  const shouldReduceMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: photoWrapRef,
+    offset: ['start end', 'end start'],
+  });
+  const photoParallaxY = useTransform(scrollYProgress, [0, 1], [16, -16]);
+
   return (
     <section id="about" className="py-24 px-4 max-w-6xl mx-auto scroll-mt-24">
       <motion.div
@@ -33,27 +46,33 @@ export function AboutSection() {
           <span>01 // ABOUT &amp; PORTFOLIO</span>
         </div>
         <h2 className="text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-ink leading-tight">
-          Building practical software from{' '}
-          <span className="text-brand">first principles.</span>
+          <WordMaskReveal
+            segments={[
+              { text: 'Building practical software from' },
+              { text: 'first principles.', accent: true },
+            ]}
+          />
         </h2>
       </motion.div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         <motion.div
+          ref={photoWrapRef}
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
+          viewport={VIEWPORT_CONFIG}
           transition={{ duration: 0.5 }}
           className="lg:col-span-5 rounded-3xl border border-hairline bg-surface p-6 shadow-surface-sm flex flex-col justify-between"
         >
           <div className="relative aspect-[4/3.6] w-full overflow-hidden rounded-2xl border border-hairline bg-canvas-subtle">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <motion.img
+              style={{ y: shouldReduceMotion ? 0 : photoParallaxY }}
               src={PORTFOLIO_DATA.personal.avatarCasual}
               alt={`${PORTFOLIO_DATA.personal.name} at campus`}
               loading="lazy"
               decoding="async"
-              className="h-full w-full object-cover object-top transition-transform duration-500 hover:scale-[1.02]"
+              className="h-[108%] w-full object-cover object-top transition-transform duration-500 hover:scale-[1.02]"
             />
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/55 to-transparent" />
             <div className="absolute bottom-3 left-3 right-3 flex justify-center">
@@ -105,12 +124,15 @@ export function AboutSection() {
                 <Terminal className="h-4 w-4 text-brand" />
                 <span>ENGINEERING APPROACH</span>
               </div>
-              <p className="text-base sm:text-lg leading-relaxed text-ink">
-                {PORTFOLIO_DATA.personal.bio}
-              </p>
-              <p className="text-sm leading-relaxed text-ink-secondary">
-                &ldquo;{PORTFOLIO_DATA.personal.quote}&rdquo;
-              </p>
+              <ScrollWordHighlight
+                text={PORTFOLIO_DATA.personal.bio}
+                className="text-base sm:text-lg leading-relaxed text-ink"
+              />
+              <MaskedLineReveal delay={0.1}>
+                <p className="text-sm leading-relaxed text-ink-secondary border-l-2 border-brand/40 pl-3.5">
+                  &ldquo;{PORTFOLIO_DATA.personal.quote}&rdquo;
+                </p>
+              </MaskedLineReveal>
             </div>
 
             <motion.div

@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   FolderGit2,
   Github,
@@ -22,7 +24,8 @@ import {
 } from 'lucide-react';
 import { PORTFOLIO_DATA, Project } from '@/data/portfolio-data';
 import { cn } from '@/lib/utils';
-import { imageReveal, VIEWPORT_CONFIG } from '@/lib/animations';
+import { SPRING_NAV, EASE_OUT_EXPO } from '@/lib/animations';
+import { WordMaskReveal, MaskedLineReveal } from '@/components/ui/wispr-motion';
 import {
   startViewTransitionSafe,
   copyTextSafe,
@@ -33,6 +36,10 @@ import {
 } from '@/lib/web-platform';
 import { useToast } from '@/components/providers/toast-provider';
 import { GitHubActivityFeed } from '@/components/projects/github-activity-feed';
+
+if (typeof window !== 'undefined') {
+  gsap.registerPlugin(ScrollTrigger);
+}
 
 const CATEGORIES = [
   'All',
@@ -71,8 +78,11 @@ export function ProjectsSection() {
   const [savedOnly, setSavedOnly] = useState<boolean>(false);
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [activeProject, setActiveProject] = useState<Project | null>(null);
+  const [activeStoryIndex, setActiveStoryIndex] = useState<number>(0);
   const [popoverOpenFallback, setPopoverOpenFallback] = useState(false);
 
+  const shouldReduceMotion = useReducedMotion();
+  const storyContainerRef = useRef<HTMLDivElement | null>(null);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const touchStartXRef = useRef<number | null>(null);
@@ -230,6 +240,110 @@ export function ProjectsSection() {
     return [...list].sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
   }, [debouncedQuery, selectedCategory, selectedTags, savedOnly, savedIds, sortBy]);
 
+  useEffect(() => {
+    setActiveStoryIndex(0);
+  }, [filteredProjects.length, selectedCategory, debouncedQuery, selectedTags, sortBy, savedOnly]);
+
+  // GSAP ScrollTrigger choreography: active sticky preview tracking + masked editorial reveals
+  useEffect(() => {
+    const container = storyContainerRef.current;
+    if (!container || filteredProjects.length === 0) return;
+
+    const cards = Array.from(
+      container.querySelectorAll<HTMLElement>('[data-project-story]')
+    );
+    if (cards.length === 0) return;
+
+    const ctx = gsap.context(() => {
+      cards.forEach((card, idx) => {
+        // Track currently focused project in sticky visual panel
+        ScrollTrigger.create({
+          trigger: card,
+          start: 'top 62%',
+          end: 'bottom 38%',
+          onEnter: () => setActiveStoryIndex(idx),
+          onEnterBack: () => setActiveStoryIndex(idx),
+          onToggle: (self) => {
+            if (self.isActive) setActiveStoryIndex(idx);
+          },
+        });
+
+        if (shouldReduceMotion) return;
+
+        const preview = card.querySelector('[data-story-preview]');
+        const title = card.querySelector('[data-story-title]');
+        const desc = card.querySelector('[data-story-desc]');
+        const tags = card.querySelectorAll('[data-story-tag]');
+        const actions = card.querySelector('[data-story-actions]');
+
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: card,
+            start: 'top 86%',
+            once: true,
+          },
+        });
+
+        if (preview) {
+          tl.fromTo(
+            preview,
+            { scale: 0.96, opacity: 0.45 },
+            { scale: 1, opacity: 1, duration: 0.45, ease: 'power3.out' }
+          );
+        }
+        if (title) {
+          tl.fromTo(
+            title,
+            { y: 14, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.4, ease: 'power3.out' },
+            preview ? '-=0.28' : 0
+          );
+        }
+        if (desc) {
+          tl.fromTo(
+            desc,
+            { clipPath: 'inset(0 0 100% 0)', y: 8, opacity: 0 },
+            {
+              clipPath: 'inset(0 0 0% 0)',
+              y: 0,
+              opacity: 1,
+              duration: 0.48,
+              ease: 'power3.out',
+            },
+            '-=0.24'
+          );
+        }
+        if (tags.length > 0) {
+          tl.fromTo(
+            tags,
+            { y: 8, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.3, stagger: 0.035, ease: 'power2.out' },
+            '-=0.25'
+          );
+        }
+        if (actions) {
+          tl.fromTo(
+            actions,
+            { y: 8, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.32, ease: 'power2.out' },
+            '-=0.18'
+          );
+        }
+      });
+
+      ScrollTrigger.refresh();
+    }, container);
+
+    return () => {
+      ctx.revert();
+    };
+  }, [filteredProjects, shouldReduceMotion]);
+
+  const activeStoryProject =
+    filteredProjects[Math.min(activeStoryIndex, Math.max(0, filteredProjects.length - 1))] ||
+    filteredProjects[0] ||
+    null;
+
   const toggleBookmark = useCallback(
     (id: string) => {
       setSavedIds((prev) => {
@@ -337,11 +451,18 @@ export function ProjectsSection() {
             <span>03 // FEATURED PROJECTS</span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-ink">
-            Engineered Works &amp; Projects
+            <WordMaskReveal
+              segments={[
+                { text: 'Engineered Works &' },
+                { text: 'Projects', accent: true },
+              ]}
+            />
           </h2>
-          <p className="text-ink-secondary text-sm sm:text-base max-w-lg mt-2">
-            Verified builds, hackathon prototypes, open-source contributions, and ML workflows. Filter, search, bookmark, or inspect any case study.
-          </p>
+          <MaskedLineReveal delay={0.08}>
+            <p className="text-ink-secondary text-sm sm:text-base max-w-lg mt-2">
+              Verified builds, hackathon prototypes, open-source contributions, and ML workflows. Filter, search, bookmark, or inspect any case study.
+            </p>
+          </MaskedLineReveal>
         </div>
 
         {/* Category Filter Tabs */}
@@ -350,22 +471,32 @@ export function ProjectsSection() {
           aria-label="Filter projects by category"
           className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl border border-hairline bg-surface shadow-surface-sm"
         >
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => startViewTransitionSafe(() => setSelectedCategory(cat))}
-              aria-pressed={selectedCategory === cat}
-              className={cn(
-                'px-3 py-1.5 rounded-xl font-mono text-[11px] transition-all',
-                selectedCategory === cat
-                  ? 'bg-brand text-brand-fg font-semibold shadow-brand-glow'
-                  : 'text-ink-secondary hover:text-ink hover:bg-surface-alt'
-              )}
-            >
-              {cat}
-            </button>
-          ))}
+          {CATEGORIES.map((cat) => {
+            const isSelected = selectedCategory === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => startViewTransitionSafe(() => setSelectedCategory(cat))}
+                aria-pressed={isSelected}
+                className={cn(
+                  'relative px-3 py-1.5 rounded-xl font-mono text-[11px] transition-colors',
+                  isSelected
+                    ? 'text-brand-fg font-semibold'
+                    : 'text-ink-secondary hover:text-ink hover:bg-surface-alt'
+                )}
+              >
+                {isSelected && (
+                  <motion.span
+                    layoutId="project-category-pill"
+                    transition={SPRING_NAV}
+                    className="absolute inset-0 rounded-xl bg-brand shadow-brand-glow"
+                  />
+                )}
+                <span className="relative z-10">{cat}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -536,25 +667,147 @@ export function ProjectsSection() {
           </button>
         </div>
       ) : (
-        <motion.div layout className="grid grid-cols-1 md:grid-cols-12 gap-5">
-          <AnimatePresence>
+        <div ref={storyContainerRef} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Desktop Sticky Visual Preview Panel (Wispr Flow Editorial Storytelling) */}
+          {activeStoryProject && (
+            <aside className="hidden lg:block lg:col-span-5 lg:sticky lg:top-28">
+              <div className="rounded-3xl border border-hairline bg-surface shadow-surface-md overflow-hidden">
+                {/* Browser Frame Header */}
+                <div className="flex items-center justify-between px-4 py-3 border-b border-hairline bg-surface-alt font-mono text-[10px]">
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-ink/20" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-ink/20" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-ink/20" />
+                  </div>
+                  <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-canvas border border-hairline text-ink-secondary max-w-[230px] truncate">
+                    <Lock className="w-2.5 h-2.5 text-brand shrink-0" />
+                    <span className="truncate">
+                      {activeStoryProject.demoUrl
+                        ? activeStoryProject.demoUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')
+                        : `github.com/${activeStoryProject.id}`}
+                    </span>
+                  </div>
+                  <span className="text-brand font-semibold">
+                    0{Math.min(activeStoryIndex + 1, filteredProjects.length)} / 0{filteredProjects.length}
+                  </span>
+                </div>
+
+                {/* Morphing Preview Body */}
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={activeStoryProject.id}
+                    initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.97, y: 10 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.97, y: -10 }}
+                    transition={{ duration: 0.28, ease: EASE_OUT_EXPO }}
+                    className="p-6 space-y-5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-full border border-brand/25 bg-brand/10 px-3 py-0.5 font-mono text-[10px] font-semibold text-brand">
+                        {activeStoryProject.category}
+                      </span>
+                      <span className="font-mono text-[11px] text-ink-secondary">
+                        {activeStoryProject.metrics}
+                      </span>
+                    </div>
+
+                    <div>
+                      <h3 className="text-2xl font-bold tracking-tight text-ink leading-snug">
+                        {activeStoryProject.title}
+                      </h3>
+                      <p className="mt-1 font-mono text-xs text-brand">
+                        {activeStoryProject.tagline}
+                      </p>
+                    </div>
+
+                    <div className="rounded-2xl border border-hairline bg-canvas-secondary/70 p-4 space-y-2.5">
+                      <p className="font-mono text-[10px] uppercase tracking-wider text-brand">
+                        Key Engineering Highlights
+                      </p>
+                      <ul className="space-y-2 text-xs text-ink-secondary">
+                        {activeStoryProject.features.map((feat) => (
+                          <li key={feat} className="flex items-start gap-2">
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-brand mt-0.5" />
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {activeStoryProject.demoUrl && isSafeExternalUrl(activeStoryProject.demoUrl) && (
+                        <a
+                          href={activeStoryProject.demoUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 font-mono text-[11px] font-semibold text-brand-fg shadow-brand-glow transition-colors hover:bg-brand-hover"
+                        >
+                          <span>Live Demo</span>
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                        </a>
+                      )}
+                      {activeStoryProject.githubUrl && isSafeExternalUrl(activeStoryProject.githubUrl) && (
+                        <a
+                          href={activeStoryProject.githubUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface-alt px-4 py-2 font-mono text-[11px] text-ink transition-colors hover:border-brand/50"
+                        >
+                          <Github className="w-3.5 h-3.5" />
+                          <span>GitHub</span>
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => startViewTransitionSafe(() => setActiveProject(activeStoryProject))}
+                        className="ml-auto font-mono text-[11px] text-brand-highlight hover:text-brand-hover hover:underline"
+                      >
+                        Full Case Study →
+                      </button>
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+
+                {/* Interactive Step Indicator Dots */}
+                <div className="px-6 py-3.5 border-t border-hairline bg-surface-alt/60 flex items-center justify-between gap-2">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                    Scroll Story
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {filteredProjects.map((p, idx) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        aria-label={`Jump preview to ${p.title}`}
+                        onClick={() => {
+                          setActiveStoryIndex(idx);
+                          const target = storyContainerRef.current?.querySelectorAll<HTMLElement>('[data-project-story]')[idx];
+                          target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }}
+                        className={cn(
+                          'h-2 rounded-full transition-all duration-300',
+                          idx === activeStoryIndex
+                            ? 'w-6 bg-brand'
+                            : 'w-2 bg-hairline hover:bg-brand/50'
+                        )}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </aside>
+          )}
+
+          {/* Editorial Scrolling Project Story Feed (All Projects Accessible) */}
+          <div className="lg:col-span-7 space-y-5">
             {filteredProjects.map((project, idx) => {
-              const colSpanClass =
-                idx === 0 || idx === 1 || idx === 2 || idx === 3
-                  ? 'md:col-span-6'
-                  : 'md:col-span-4';
               const isSaved = savedIds.includes(project.id);
+              const isStoryActive = idx === activeStoryIndex;
 
               return (
-                <motion.article
+                <article
                   key={project.id}
-                  layout
-                  initial={{ opacity: 0, y: 18 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  exit={{ opacity: 0, scale: 0.96 }}
-                  whileHover={{ y: -5 }}
-                  transition={{ duration: 0.35, delay: idx * 0.04 }}
+                  data-project-story
                   onClick={() => startViewTransitionSafe(() => setActiveProject(project))}
                   role="button"
                   tabIndex={0}
@@ -565,25 +818,23 @@ export function ProjectsSection() {
                     }
                   }}
                   className={cn(
-                    colSpanClass,
-                    'vt-card group cursor-pointer rounded-3xl border border-hairline bg-surface shadow-surface-sm flex flex-col justify-between overflow-hidden transition-all duration-300 hover:border-brand/50 hover:shadow-surface-md will-change-transform'
+                    'vt-card group cursor-pointer rounded-3xl border bg-surface flex flex-col justify-between overflow-hidden transition-all duration-300 will-change-transform',
+                    isStoryActive
+                      ? 'border-brand/55 shadow-surface-md'
+                      : 'border-hairline shadow-surface-sm hover:border-brand/45 hover:shadow-surface-md'
                   )}
                   style={{
-                    transformPerspective: 1000,
                     viewTransitionName: `project-card-${project.id}`,
                   }}
                 >
-                  <motion.div
-                    variants={imageReveal}
-                    initial="hidden"
-                    whileInView="visible"
-                    viewport={VIEWPORT_CONFIG}
+                  <div
+                    data-story-preview
                     className="flex items-center justify-between px-4 py-2.5 border-b border-hairline bg-surface-alt font-mono text-[10px]"
                   >
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-ink/15" />
-                      <span className="w-2.5 h-2.5 rounded-full bg-ink/15" />
-                      <span className="w-2.5 h-2.5 rounded-full bg-ink/15" />
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-brand">0{idx + 1}</span>
+                      <span className="text-ink-muted">/</span>
+                      <span className="text-ink-secondary">{project.category}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-canvas border border-hairline text-ink-secondary max-w-[190px] truncate">
@@ -616,26 +867,32 @@ export function ProjectsSection() {
                         <Bookmark className={cn('h-3.5 w-3.5', isSaved && 'fill-current')} />
                       </button>
                     </div>
-                  </motion.div>
+                  </div>
 
                   <div className="p-6 flex-1 flex flex-col justify-between">
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-3">
                         <span className="rounded-full border border-brand/25 bg-brand/10 px-2.5 py-0.5 font-mono text-[10px] text-brand">
-                          {project.category}
+                          {project.featured ? 'Featured Build' : project.category}
                         </span>
                         <span className="font-mono text-[10px] text-ink-secondary">
                           {project.metrics}
                         </span>
                       </div>
 
-                      <h3 className="text-lg sm:text-xl font-bold text-ink tracking-tight group-hover:text-brand transition-colors">
+                      <h3
+                        data-story-title
+                        className="text-lg sm:text-xl font-bold text-ink tracking-tight group-hover:text-brand transition-colors"
+                      >
                         {project.title}
                       </h3>
                       <p className="font-mono text-xs text-brand mt-1">
                         {project.tagline}
                       </p>
-                      <p className="text-xs sm:text-sm text-ink-secondary mt-3 leading-relaxed">
+                      <p
+                        data-story-desc
+                        className="text-xs sm:text-sm text-ink-secondary mt-3 leading-relaxed"
+                      >
                         {project.description}
                       </p>
                     </div>
@@ -644,6 +901,7 @@ export function ProjectsSection() {
                       {project.tags.map((tag) => (
                         <span
                           key={tag}
+                          data-story-tag
                           className="rounded-md border border-hairline bg-surface-alt px-2 py-0.5 font-mono text-[10px] text-ink-secondary"
                         >
                           {tag}
@@ -653,6 +911,7 @@ export function ProjectsSection() {
                   </div>
 
                   <div
+                    data-story-actions
                     onClick={(e) => e.stopPropagation()}
                     className="px-6 py-3.5 border-t border-hairline bg-surface-alt flex items-center justify-between gap-2"
                   >
@@ -689,11 +948,11 @@ export function ProjectsSection() {
                       Case Study →
                     </button>
                   </div>
-                </motion.article>
+                </article>
               );
             })}
-          </AnimatePresence>
-        </motion.div>
+          </div>
+        </div>
       )}
 
       {/* Resilient Live GitHub Sync Feed */}
