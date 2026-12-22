@@ -13,6 +13,7 @@ import {
   Terminal,
   Sun,
   Moon,
+  Waves,
 } from 'lucide-react';
 import { PORTFOLIO_DATA } from '@/data/portfolio-data';
 import { usePortfolioTheme } from '@/context/theme-context';
@@ -20,9 +21,10 @@ import { usePortfolioTheme } from '@/context/theme-context';
 interface DigitalIdCardProps {
   onEnter: () => void;
   onSkip: () => void;
+  onOpenAquaPass?: () => void;
 }
 
-export function DigitalIdCard({ onEnter, onSkip }: DigitalIdCardProps) {
+export function DigitalIdCard({ onEnter, onSkip, onOpenAquaPass }: DigitalIdCardProps) {
   const { mode, toggleMode } = usePortfolioTheme();
   const [isFlipped, setIsFlipped] = useState(false);
 
@@ -246,14 +248,27 @@ export function DigitalIdCard({ onEnter, onSkip }: DigitalIdCardProps) {
         transition={{ delay: 0.2, duration: 0.45 }}
         className="mt-8 flex flex-col items-center gap-3"
       >
-        <button
-          type="button"
-          onClick={onEnter}
-          className="group inline-flex items-center gap-2.5 rounded-full bg-brand px-7 py-3.5 text-sm font-semibold text-brand-fg shadow-brand-glow transition-all hover:bg-brand-hover hover:scale-[1.03] active:scale-[0.98]"
-        >
-          <span>ENTER PORTFOLIO</span>
-          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-        </button>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={onEnter}
+            className="group inline-flex items-center gap-2.5 rounded-full bg-brand px-7 py-3.5 text-sm font-semibold text-brand-fg shadow-brand-glow transition-all hover:bg-brand-hover hover:scale-[1.03] active:scale-[0.98]"
+          >
+            <span>ENTER PORTFOLIO</span>
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          </button>
+
+          {onOpenAquaPass && (
+            <button
+              type="button"
+              onClick={onOpenAquaPass}
+              className="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface/90 px-5 py-3.5 text-sm font-medium text-ink shadow-surface-sm transition-all hover:border-brand/50 hover:text-brand active:scale-[0.98]"
+            >
+              <Waves className="h-4 w-4 text-brand" />
+              <span>Interactive Aqua Pass</span>
+            </button>
+          )}
+        </div>
 
         <p className="font-mono text-[11px] text-ink-secondary">
           Move cursor for 3D tilt • Click card to inspect credentials
