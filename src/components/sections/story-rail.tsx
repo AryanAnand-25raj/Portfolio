@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import type {ProjectItem} from '@/data/portfolio-data';
 import { useState,useRef,useEffect } from 'react';
-import { motion, MotionValue, useMotionValue, useTransform, useReducedMotion } from 'framer-motion';
+import { motion, MotionValue, useMotionValue, useSpring, useTransform, useReducedMotion } from 'framer-motion';
 import { Braces, PanelsTopLeft, Layers, Database, Cloud, ChartSpline } from 'lucide-react';
 
 interface Chapter {
@@ -26,6 +26,7 @@ export function StoryRail({id,title,items}:{id:string;title:string;items:Chapter
   const [study,setStudy]=useState<ProjectItem>();
   const count=items.length;
   const progress=useMotionValue(0);
+  const smooth=useSpring(progress,{stiffness:340,damping:36,mass:.65});
   const nav=useRef<HTMLDivElement>(null);
   const geometry=useRef({top:0,run:0});
 
@@ -92,12 +93,12 @@ export function StoryRail({id,title,items}:{id:string;title:string;items:Chapter
       </svg>
       <div ref={nav} className="rail-options" role="group" aria-label={title}>
         {items.map((entry,i)=><button type="button" key={entry.label} aria-pressed={i===index}  onClick={()=>choose(i)}>
-          {index===i && <motion.span layoutId={id+'-marker'} transition={{type:'spring',stiffness:300,damping:32}}/>}
+          {index===i && <motion.span layoutId={id+'-marker'} transition={reduced?{duration:0}:{type:'spring',stiffness:300,damping:32}}/>}
           {entry.label}
         </button>)}
       </div>
       {items.map((item,i)=><ChapterPanel key={item.label} item={item} index={i}
-        progress={progress} active={index===i} open={()=>{
+        progress={reduced?progress:smooth} active={index===i} open={()=>{
           setStudy(item.details);
           modal.current?.showModal();
         }}/>)}
@@ -121,16 +122,17 @@ function ChapterPanel({item,index,active,progress,open}:{
   const stops=[index-.7,index-.3,index+.3,index+.7];
   const reduced=useReducedMotion();
   const fade={opacity:active?1:0};
-  const y=useTransform(progress,stops,[24,5,-5,-24]);
+  const opacity=useTransform(progress,stops,[0,1,1,0]);
+  const y=useTransform(progress,stops,[24,0,0,-24]);
   const scale=useTransform(progress,stops,[.96,1,1,.96]);
 
   return <>
-      <motion.figure initial={false} animate={fade} transition={{duration:reduced?0:.28}} style={{y,scale}} className="chapter-art" aria-hidden="true">
+      <motion.figure initial={false} style={reduced ? fade : {opacity,y,scale}} className="chapter-art" aria-hidden="true">
         {item.image ? <Image src={item.image} fill alt="" sizes="(min-width:900px) 380px, 86vw" className={item.image.includes('profile')?'object-cover':'object-contain'}/> :
           <><Icon size={84} strokeWidth={1.1}/><span className="font-serif text-3xl">{item.label}</span></>}
         <figcaption>{item.caption}</figcaption>
       </motion.figure>
-      <motion.div className="rail-copy" inert={!active} initial={false} animate={{...fade,y:active||reduced?0:10}} transition={{duration:reduced?0:active ? .26 : .11,delay:active&&!reduced ? .09 : 0}}>
+      <motion.div className="rail-copy" inert={!active} initial={false} animate={{...fade,y:active||reduced?0:8}} transition={{duration:reduced?0:active ? .25 : .1,delay:active&&!reduced ? .055 : 0}}>
         <div>
           <h3 className="font-serif text-4xl tracking-tight">{item.title}</h3>
           <p className="my-4 leading-7 text-ink-secondary">{item.body}</p>

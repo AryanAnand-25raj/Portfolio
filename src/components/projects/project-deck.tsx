@@ -4,7 +4,6 @@ import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { PORTFOLIO_DATA } from '@/data/portfolio-data';
 
 const stories = [
@@ -19,37 +18,75 @@ export function ProjectDeck() {
   const [animated,setAnimated] = useState(false);
   useEffect(()=>{
     const section = root.current!;
-    gsap.registerPlugin(ScrollTrigger);
     const media = gsap.matchMedia();
     media.add('(min-height: 560px) and (prefers-reduced-motion: no-preference)',()=>{
       setAnimated(true);
       const cards = section.querySelectorAll('article');
+      const frame = section.querySelector<HTMLElement>('.deck-frame')!;
       let previous = -1;
       const timeline = gsap.timeline({
-        scrollTrigger:{trigger:section,start:'top top',end:'bottom bottom',scrub:.32,invalidateOnRefresh:true},
+        paused:true,
         onUpdate(this:gsap.core.Timeline){
           const next=Math.round(this.progress()*(cards.length-1));
           if(next!==previous){previous=next;setActive(next);}
         },
       });
       cards.forEach((card,i)=>{
-        const side={yPercent:()=>innerWidth<960?22:65,scale:.84,transformOrigin:'50% 50%'};
+        const side={yPercent:()=>innerWidth<960?12:29,scale:.88,transformOrigin:'50% 50%'};
         if(i>1) timeline.fromTo(card,{opacity:0},{opacity:1,duration:.28},i-1.55);
         if(i<cards.length-2) timeline.to(card,{opacity:0,duration:.28},i+1.27);
-        if(i) timeline.fromTo(card,{...side,xPercent:101,rotation:13},
-          {xPercent:0,yPercent:0,rotation:0,scale:1,duration:.8,ease:'power1.inOut'},i-.9);
-        if(i<cards.length-1)timeline.to(card,{...side,xPercent:-101,rotation:-13,duration:.8,ease:'power1.inOut'},i+.1);
+        if(i) timeline.fromTo(card,{...side,xPercent:101,rotation:9},
+          {xPercent:0,yPercent:0,rotation:0,scale:1,duration:.74,ease:'power1.inOut'},i-.87);
+        if(i<cards.length-1)timeline.to(card,{...side,xPercent:-101,rotation:-9,duration:.74,ease:'power1.inOut'},i+.13);
       });
       // Include a short reading pause at each end of the scroll range.
       timeline.to({hold:0},{hold:1,duration:.1},cards.length-1.1);
-      return ()=>setAnimated(false);
+      // A hidden portfolio has no scroll range. Measure the actual sticky travel
+      // after entry and on resize, including phones with changing browser bars.
+      let raf=0, travel=0, lastTime=0;
+      function update(now:number) {
+        raf=0;
+        if(travel<=0) return;
+        const target=gsap.utils.clamp(0,1,-section.getBoundingClientRect().top/travel);
+        const delta=target-timeline.progress();
+        const elapsed=Math.min(50,now-lastTime);
+        lastTime=now;
+        if(Math.abs(delta)<.0005) {
+          timeline.progress(target);
+          return;
+        }
+        timeline.progress(timeline.progress()+delta*(1-Math.exp(-elapsed/65)));
+        schedule();
+      }
+      function schedule(){
+        if(!raf) raf=requestAnimationFrame(update);
+      }
+      function measure(){
+        travel=section.offsetHeight-frame.offsetHeight;
+        if(travel>0){
+          timeline.invalidate().progress(gsap.utils.clamp(0,1,-section.getBoundingClientRect().top/travel));
+          schedule();
+        }
+      }
+      const resize=new ResizeObserver(measure);
+      resize.observe(section);
+      resize.observe(frame);
+      window.addEventListener('scroll',schedule,{passive:true});
+      measure();
+      return ()=>{
+        resize.disconnect();
+        window.removeEventListener('scroll',schedule);
+        cancelAnimationFrame(raf);
+        setAnimated(false);
+      };
     });
     return ()=>media.revert();
   },[]);
 
   function select(i:number){
     const section=root.current!;
-    window.scrollTo({top:scrollY+section.getBoundingClientRect().top+(section.offsetHeight-innerHeight)*i/(stories.length-1),behavior:'smooth'});
+    const travel=section.offsetHeight-section.firstElementChild!.clientHeight;
+    window.scrollTo({top:scrollY+section.getBoundingClientRect().top+travel*i/(stories.length-1),behavior:'smooth'});
   }
 
   return <section id="selected" ref={root} className="project-deck" aria-label="Selected projects">

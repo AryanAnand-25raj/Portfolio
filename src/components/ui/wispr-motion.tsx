@@ -59,19 +59,20 @@ export function WordMaskReveal({
   return (
     <span className={className}>
       {words.map((item, idx) => (
-        <span
+        <motion.span
           key={`${item.word}-${idx}`}
+          initial="hidden"
+          {...(trigger === 'mount'
+            ? { animate: 'visible' }
+            : { whileInView: 'visible', viewport: VIEWPORT_CONFIG })}
           className="inline-block overflow-clip align-bottom"
           style={{ marginInlineEnd: idx < words.length - 1 ? '0.23em' : 0 }}
         >
           <motion.span
-            initial={{ y: '105%', opacity: 0 }}
-            {...(trigger === 'mount'
-              ? { animate: { y: '0%', opacity: 1 } }
-              : {
-                  whileInView: { y: '0%', opacity: 1 },
-                  viewport: VIEWPORT_CONFIG,
-                })}
+            variants={{
+              hidden: { y: '105%', opacity: 0 },
+              visible: { y: '0%', opacity: 1 },
+            }}
             transition={{
               duration: 0.56,
               delay: baseDelay + idx * staggerDelay,
@@ -82,7 +83,7 @@ export function WordMaskReveal({
             {item.word}
           </motion.span>
           {idx < words.length - 1 ? ' ' : ''}
-        </span>
+        </motion.span>
       ))}
     </span>
   );

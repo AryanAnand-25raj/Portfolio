@@ -72,7 +72,7 @@ export const PORTFOLIO_DATA = {
     status: 'Available for Internships & Projects',
     bio: 'I’m Aryan, a Computer Science student at Galgotias College of Engineering and Technology. Building my first web apps made me curious about what happens after someone clicks a button. How does the server handle the request, store the data and send a response?',
     quote: 'I like tracing a request from the interface to the database. When I’m away from a project, I practise data structures and algorithms.',
-    email: 'Anandaryan406@gmail.com',
+    email: 'anandaryan406@gmail.com',
     phone: '+91 9906686163',
     card: {
       cardNumber: '4532 •••• •••• 2029',
@@ -93,7 +93,7 @@ export const PORTFOLIO_DATA = {
     {
       title: 'Programming',
       description: 'Core languages for systems, OOP, and scripting',
-      items: ['C', 'C++', 'Java', 'Python', 'JavaScript'],
+      items: ['C', 'C++', 'Java', 'Python', 'JavaScript', 'TypeScript'],
     },
     {
       title: 'Frontend',
@@ -103,7 +103,7 @@ export const PORTFOLIO_DATA = {
     {
       title: 'Backend',
       description: 'Server runtimes, routing, and REST APIs',
-      items: ['Node.js', 'Express.js', 'PHP'],
+      items: ['Node.js', 'NestJS', 'Express.js', 'PHP'],
     },
     {
       title: 'Database',
@@ -157,8 +157,8 @@ export const PORTFOLIO_DATA = {
       icon: 'Cpu',
       focusTag: 'CS Foundations',
       description:
-        'Applying Data Structures, Algorithms, Object-Oriented Programming in C++ and Java, and clean Git workflows to write maintainable code.',
-      technologies: ['C', 'C++', 'Java', 'Git', 'GitHub', 'DSA'],
+        'Applying Data Structures, Algorithms, Object-Oriented Programming in Java and JavaScript, and clean Git workflows to write maintainable code.',
+      technologies: ['Java', 'JavaScript', 'Git', 'GitHub', 'DSA'],
     },
     {
       title: 'AI and Machine Learning',
@@ -228,7 +228,7 @@ export const PORTFOLIO_DATA = {
       category: 'Algorithms & Applied AI',
       status: 'Continuous',
       description:
-        'Strengthening Data Structures & Algorithms in C++/Java alongside Scikit-learn ML pipelines, Pandas EDA, and model serving with Python.',
+        'Strengthening Data Structures & Algorithms in Java and JavaScript alongside Scikit-learn ML pipelines, Pandas EDA, and model serving with Python.',
       technologies: ['DSA', 'NumPy', 'Pandas', 'Matplotlib', 'Scikit-learn'],
     },
   ] as LearningItem[],
@@ -468,14 +468,14 @@ export const PORTFOLIO_DATA = {
       description:
         'Collection of LeetCode solutions and core algorithmic problem-solving implementations covering arrays, linked lists, trees, stacks, queues, and sorting.',
       category: 'Systems & DSA',
-      tags: ['C', 'C++', 'Python', 'DSA', 'LeetCode'],
+      tags: ['Java', 'JavaScript', 'Python', 'DSA', 'LeetCode'],
       metrics: 'Core CS & LeetCode',
       featured: false,
       githubUrl: 'https://github.com/AryanAnand-25raj/ARYAN-ANAND_DSA-REPOSITORY01',
       problem:
         'Mastering time and space complexity requires hands-on implementation of core data structures from scratch.',
       solution:
-        'Implemented foundational algorithms and data structures in C, C++, and Python with clear, modular code.',
+        'Implemented foundational algorithms and data structures in Java, JavaScript, and Python with clear, modular code.',
       features: [
         'Implementations of linked lists, stacks, queues, trees, and sorting',
         'Focus on clean memory handling and algorithmic complexity',

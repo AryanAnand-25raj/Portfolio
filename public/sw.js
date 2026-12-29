@@ -1,5 +1,5 @@
 /* eslint-disable no-restricted-globals */
-const CACHE_NAME = 'aryan-portfolio-v2';
+const CACHE_NAME = 'aryan-portfolio-v3';
 const CORE_ASSETS = ['/', '/favicon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {

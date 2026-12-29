@@ -9,7 +9,7 @@ const faq=[
   ['What are you studying?','I’m studying Computer Science and Engineering at Galgotias College of Engineering and Technology. My B.Tech runs from 2025 to 2029.'],
   ['What do you build?','I build web apps with React and Next.js. Laundry Wallah lets customers compare garment care prices and schedule a pickup.'],
   ['Where can I explore the code?','Choose a project and follow its GitHub link. You can also browse my public repositories from the footer.'],
-  ['What are you learning now?','I’m exploring Docker, Linux and AWS permissions, and practising algorithms in C++ and Java.'],
+  ['What are you learning now?','I’m exploring Docker, Linux and AWS permissions, and practising algorithms in Java and JavaScript.'],
   ['How can we work together?','I’m open to internships and collaborations. Use the fingerprint button to find my contact details or draft an email.'],
 ];
 const groups=[

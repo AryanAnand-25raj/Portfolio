@@ -1,5 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 440" font-family="monospace" font-size="24" fill="#183a34">
-<rect width="600" height="440" rx="32" fill="#244c44"/>
-<text x="40" y="54" fill="#ffffeb">Binary search</text><circle cx="540" cy="45" r="9" fill="#dfcaf7"/>
-<path d="M300 120L170 225L100 335M170 225L235 335M300 120L430 225L365 335M430 225L500 335" stroke="#abc9b7" fill="none" stroke-width="4"/><circle cx="300" cy="120" r="35" fill="#f9f9de"/><text x="300" y="128" text-anchor="middle">8</text><circle cx="170" cy="225" r="35" fill="#f9f9de"/><text x="170" y="233" text-anchor="middle">4</text><circle cx="430" cy="225" r="35" fill="#f9f9de"/><text x="430" y="233" text-anchor="middle">12</text><circle cx="100" cy="335" r="35" fill="#f9f9de"/><text x="100" y="343" text-anchor="middle">2</text><circle cx="235" cy="335" r="35" fill="#ffa67f"/><text x="235" y="343" text-anchor="middle">6</text><circle cx="365" cy="335" r="35" fill="#f9f9de"/><text x="365" y="343" text-anchor="middle">10</text><circle cx="500" cy="335" r="35" fill="#f9f9de"/><text x="500" y="343" text-anchor="middle">14</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 510" font-family="Arial,sans-serif">
+<title>Binary search tree</title>
+<defs>
+  <linearGradient id="sky" x2="1" y2="1"><stop stop-color="#cbb6f3"/><stop offset="1" stop-color="#f3edd2"/></linearGradient>
+  <linearGradient id="fade" x2="0" y2="1"><stop stop-color="#cbb6f3"/><stop offset="1" stop-color="#cbb6f3" stop-opacity=".04"/></linearGradient>
+  <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="1" fill="#36564f" opacity=".26"/></pattern>
+</defs>
+<rect width="720" height="510" rx="32" fill="url(#sky)"/>
+<path d="M0 280Q200 90 365 292T720 210" stroke="#fff" stroke-width="178" opacity=".21" fill="none"/>
+<rect x="51" y="59" width="618" height="406" rx="24" fill="#254340" opacity=".18"/>
+<rect x="48" y="46" width="624" height="406" rx="24" fill="#162f2e"/>
+<g fill="#fffde9"><text x="83" y="88" font-size="15" letter-spacing="2" opacity=".74">02   /   ALGORITHMS</text>
+<text x="82" y="133" font-family="Georgia,serif" font-size="35">Binary search tree</text></g>
+<circle cx="605" cy="86" r="7" fill="#cbb6f3"/><circle cx="630" cy="86" r="7" fill="#fffde9"/>
+<rect x="78" y="160" width="564" height="263" rx="16" fill="#fcfbee"/>
+<rect x="78" y="160" width="564" height="263" rx="16" fill="url(#dots)"/>
+
+<path d="M360 202L493 282L570 370M493 282L422 370M151 370L227 282" stroke="#9dafa1" fill="none" stroke-width="4"/>
+<path d="M360 202L227 282L300 370" stroke="#e17e52" fill="none" stroke-width="6"/>
+<circle cx="360" cy="202" r="27" fill="#ffad7d"/><text x="360" y="210" font-size="23" fill="#173830" text-anchor="middle">8</text>
+<circle cx="227" cy="282" r="27" fill="#ffad7d"/><text x="227" y="290" font-size="23" fill="#173830" text-anchor="middle">4</text>
+<circle cx="493" cy="282" r="27" fill="#d9ceef"/><text x="493" y="290" font-size="23" fill="#173830" text-anchor="middle">12</text>
+<circle cx="151" cy="370" r="27" fill="#d9ceef"/><text x="151" y="378" font-size="23" fill="#173830" text-anchor="middle">2</text>
+<circle cx="300" cy="370" r="27" fill="#ffad7d"/><text x="300" y="378" font-size="23" fill="#173830" text-anchor="middle">6</text>
+<circle cx="422" cy="370" r="27" fill="#d9ceef"/><text x="422" y="378" font-size="23" fill="#173830" text-anchor="middle">10</text>
+<circle cx="570" cy="370" r="27" fill="#d9ceef"/><text x="570" y="378" font-size="23" fill="#173830" text-anchor="middle">14</text>
+<text x="104" y="202" font-size="18" fill="#36574b">Find 6</text>
 </svg>

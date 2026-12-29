@@ -1,5 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 440" font-family="monospace" font-size="24" fill="#183a34">
-<rect width="600" height="440" rx="32" fill="#244c44"/>
-<text x="40" y="54" fill="#ffffeb">Deployment pipeline</text><circle cx="540" cy="45" r="9" fill="#dfcaf7"/>
-<rect x="50" y="170" width="144" height="96" rx="20" fill="#eddbff"/><text x="122" y="226" text-anchor="middle">Build</text><rect x="227" y="170" width="144" height="96" rx="20" fill="#f9f9de"/><text x="299" y="226" text-anchor="middle">Test</text><rect x="404" y="170" width="144" height="96" rx="20" fill="#b4d9c6"/><text x="476" y="226" text-anchor="middle">Deploy</text><path d="M194 218h33m144 0h33" stroke="white" stroke-width="4"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 510" font-family="Arial,sans-serif">
+<title>Deployment pipeline</title>
+<defs>
+  <linearGradient id="sky" x2="1" y2="1"><stop stop-color="#aac9f4"/><stop offset="1" stop-color="#f3edd2"/></linearGradient>
+  <linearGradient id="fade" x2="0" y2="1"><stop stop-color="#aac9f4"/><stop offset="1" stop-color="#aac9f4" stop-opacity=".04"/></linearGradient>
+  <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="1" fill="#36564f" opacity=".26"/></pattern>
+</defs>
+<rect width="720" height="510" rx="32" fill="url(#sky)"/>
+<path d="M0 280Q200 90 365 292T720 210" stroke="#fff" stroke-width="178" opacity=".21" fill="none"/>
+<rect x="51" y="59" width="618" height="406" rx="24" fill="#254340" opacity=".18"/>
+<rect x="48" y="46" width="624" height="406" rx="24" fill="#162f2e"/>
+<g fill="#fffde9"><text x="83" y="88" font-size="15" letter-spacing="2" opacity=".74">04   /   INFRASTRUCTURE</text>
+<text x="82" y="133" font-family="Georgia,serif" font-size="35">Deployment pipeline</text></g>
+<circle cx="605" cy="86" r="7" fill="#aac9f4"/><circle cx="630" cy="86" r="7" fill="#fffde9"/>
+<rect x="78" y="160" width="564" height="263" rx="16" fill="#fcfbee"/>
+<rect x="78" y="160" width="564" height="263" rx="16" fill="url(#dots)"/>
+
+<path d="M175 272H545" stroke="#2b5951" stroke-width="3" stroke-dasharray="8 6"/>
+<g transform="translate(175 272)"><rect x="-57" y="-57" width="114" height="114" rx="31" fill="#e0d0f7"/>
+<path d="M-26 -13L0 -26L26 -13V14L0 28L-26 14ZM-26 -13L0 1L26 -13M0 1V28" fill="none" stroke="#244940" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<text y="97" text-anchor="middle" font-size="21" fill="#244940">Build</text></g>
+<g transform="translate(360 272)"><rect x="-57" y="-57" width="114" height="114" rx="31" fill="#ffbe8e"/>
+<path d="M-25 0L-7 19L26 -19" fill="none" stroke="#244940" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<text y="97" text-anchor="middle" font-size="21" fill="#244940">Test</text></g>
+<g transform="translate(545 272)"><rect x="-57" y="-57" width="114" height="114" rx="31" fill="#acdfc9"/>
+<path d="M-26 14H24Q43 -5 19 -12Q3 -44 -17 -16Q-46 -14 -26 14M0 28V-6M-10 4L0 -6L10 4" fill="none" stroke="#244940" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<text y="97" text-anchor="middle" font-size="21" fill="#244940">Deploy</text></g>
 </svg>
