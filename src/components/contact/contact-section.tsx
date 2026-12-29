@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { PORTFOLIO_DATA } from '@/data/portfolio-data';
 import { XLogoIcon, ThreadsLogoIcon } from '@/components/ui/social-icons';
-import { WordMaskReveal, MaskedLineReveal } from '@/components/ui/wispr-motion';
+import { EASE_OUT_EXPO, TIMINGS } from '@/lib/animations';
 import {
   copyTextSafe,
   shareContent,
@@ -47,6 +47,7 @@ interface FieldTouched {
 }
 
 export function ContactSection() {
+  const [message,setMessage] = useState(false);
   const { showToast } = useToast();
 
   const [copiedField, setCopiedField] = useState<string | null>(null);
@@ -231,45 +232,25 @@ export function ContactSection() {
 
   return (
     <section id="contact" className="py-24 px-4 max-w-6xl mx-auto scroll-mt-24 pb-32 md:pb-24">
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        className="mb-12 flex flex-col sm:flex-row sm:items-end justify-between gap-4"
-      >
-        <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand/10 px-3.5 py-1 font-mono text-xs text-brand mb-4">
-            <Mail className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>06 // GET IN TOUCH</span>
-          </div>
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-ink">
-            <WordMaskReveal
-              segments={[
-                { text: "Let's Connect &" },
-                { text: 'Build Together', accent: true },
-              ]}
-            />
-          </h2>
-          <MaskedLineReveal delay={0.08}>
-            <p className="text-ink-secondary text-sm sm:text-base max-w-xl mt-2">
-              Open to software engineering internships, hackathon teams, and open-source collaboration.
-            </p>
-          </MaskedLineReveal>
+      <header className="sheet-intro">
+        <h2>Contact Aryan</h2>
+        <p>I’m open to internships and collaborative projects. Choose a way to reach me or start a message here.</p>
+        <div className="flex flex-wrap gap-5 text-sm text-brand">
+          <a href={PORTFOLIO_DATA.personal.socials.github}>GitHub ↗</a>
+          <a href={PORTFOLIO_DATA.personal.socials.linkedin}>LinkedIn ↗</a>
         </div>
-
-        <button
-          type="button"
-          onClick={handleSharePortfolio}
-          className="self-start sm:self-auto inline-flex items-center gap-2 rounded-full border border-hairline bg-surface px-4 py-2 font-mono text-xs text-ink-secondary shadow-surface-sm transition-colors hover:border-brand/50 hover:text-ink"
-        >
-          <Share2 className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
-          <span>Share Portfolio</span>
-        </button>
-      </motion.div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 space-y-4">
-          <div className="rounded-3xl border border-hairline bg-surface p-5 shadow-surface-sm flex items-center justify-between transition-colors hover:border-brand/40">
+      </header>
+      <div className="sheet-tabs">
+        <button type="button" aria-pressed={!message} onClick={()=>setMessage(false)}>Contact details</button>
+        <button type="button" aria-pressed={message} onClick={()=>setMessage(true)}>Write a message</button>
+      </div>
+      <div className="sheet-content">
+        <div hidden={message} className="space-y-3">
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: TIMINGS.section, ease: EASE_OUT_EXPO, delay: 0 * TIMINGS.stagger }}
+            className="rounded-3xl border border-hairline bg-surface p-5 shadow-surface-sm flex items-center justify-between transition-colors hover:border-brand/40">
             <div className="flex items-center gap-3.5">
               <div className="p-3 rounded-2xl border border-brand/25 bg-brand/10 text-brand">
                 <Mail className="w-5 h-5" aria-hidden="true" />
@@ -296,9 +277,13 @@ export function ContactSection() {
                 <Copy className="w-4 h-4" />
               )}
             </button>
-          </div>
+          </motion.div>
 
-          <div className="rounded-3xl border border-hairline bg-surface p-5 shadow-surface-sm flex items-center justify-between transition-colors hover:border-brand/40">
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: TIMINGS.section, ease: EASE_OUT_EXPO, delay: 1 * TIMINGS.stagger }}
+            className="rounded-3xl border border-hairline bg-surface p-5 shadow-surface-sm flex items-center justify-between transition-colors hover:border-brand/40">
             <div className="flex items-center gap-3.5">
               <div className="p-3 rounded-2xl border border-success/25 bg-success/10 text-success">
                 <Phone className="w-5 h-5" aria-hidden="true" />
@@ -325,9 +310,13 @@ export function ContactSection() {
                 <Copy className="w-4 h-4" />
               )}
             </button>
-          </div>
+          </motion.div>
 
-          <div className="rounded-3xl border border-hairline bg-surface p-5 shadow-surface-sm flex items-center justify-between gap-3.5">
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: TIMINGS.section, ease: EASE_OUT_EXPO, delay: 2 * TIMINGS.stagger }}
+            className="rounded-3xl border border-hairline bg-surface p-5 shadow-surface-sm flex items-center justify-between gap-3.5">
             <div className="flex items-center gap-3.5">
               <div className="p-3 rounded-2xl border border-hairline bg-surface-alt text-brand">
                 <MapPin className="w-5 h-5" aria-hidden="true" />
@@ -372,13 +361,17 @@ export function ContactSection() {
                   Response Window (IST)
                 </p>
                 <p className="text-ink-secondary leading-relaxed">
-                  Typically replies within 24 hours during IST daytime/evening hours. Preserves form drafts locally in your browser automatically.
+                  Your draft stays in this browser. When you’re ready, the form opens your email app.
                 </p>
               </div>
             </div>
-          </div>
+          </motion.div>
 
-          <div className="rounded-3xl border border-hairline bg-surface p-5 shadow-surface-sm">
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: TIMINGS.section, ease: EASE_OUT_EXPO, delay: 3 * TIMINGS.stagger }}
+            className="rounded-3xl border border-hairline bg-surface p-5 shadow-surface-sm">
             <p className="font-mono text-[11px] uppercase tracking-wider text-ink-secondary mb-3">
               Verified Profiles
             </p>
@@ -429,10 +422,10 @@ export function ContactSection() {
                 <span>Threads</span>
               </a>
             </div>
-          </div>
+          </motion.div>
         </div>
 
-        <div className="lg:col-span-7">
+        <div hidden={!message} className="sheet-form">
           <div className="rounded-3xl border border-hairline bg-surface p-6 sm:p-8 shadow-surface-sm">
             <div className="mb-6">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
@@ -496,16 +489,16 @@ export function ContactSection() {
                     aria-invalid={Boolean(touched.name && fieldErrors.name)}
                     aria-describedby="contact-name-error"
                     placeholder="Alex Morgan"
-                    className="w-full rounded-2xl border border-hairline bg-canvas px-4 py-3 text-sm text-ink placeholder:text-ink-muted transition-all duration-200 focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none"
+                    className="w-full rounded-2xl border border-hairline bg-canvas px-4 py-3 text-sm text-ink placeholder:text-ink-muted transition-[border-color,box-shadow] duration-200 focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none"
                   />
                   {touched.name && fieldErrors.name && (
-                    <p
+                    <motion.p initial={{ opacity: 0, y: -3 }} animate={{ opacity: 1, y: 0 }}
                       id="contact-name-error"
                       aria-live="polite"
                       className="mt-1 font-mono text-[11px] text-danger"
                     >
                       {fieldErrors.name}
-                    </p>
+                    </motion.p>
                   )}
                 </div>
 
@@ -529,16 +522,16 @@ export function ContactSection() {
                     aria-invalid={Boolean(touched.email && fieldErrors.email)}
                     aria-describedby="contact-email-error"
                     placeholder="alex@company.com"
-                    className="w-full rounded-2xl border border-hairline bg-canvas px-4 py-3 text-sm text-ink placeholder:text-ink-muted transition-all duration-200 focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none"
+                    className="w-full rounded-2xl border border-hairline bg-canvas px-4 py-3 text-sm text-ink placeholder:text-ink-muted transition-[border-color,box-shadow] duration-200 focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none"
                   />
                   {touched.email && fieldErrors.email && (
-                    <p
+                    <motion.p initial={{ opacity: 0, y: -3 }} animate={{ opacity: 1, y: 0 }}
                       id="contact-email-error"
                       aria-live="polite"
                       className="mt-1 font-mono text-[11px] text-danger"
                     >
                       {fieldErrors.email}
-                    </p>
+                    </motion.p>
                   )}
                 </div>
               </div>
@@ -568,16 +561,16 @@ export function ContactSection() {
                   aria-invalid={Boolean(touched.message && fieldErrors.message)}
                   aria-describedby="contact-message-error"
                   placeholder="Share details about your internship role, project, or collaboration..."
-                  className="w-full rounded-2xl border border-hairline bg-canvas px-4 py-3 text-sm text-ink placeholder:text-ink-muted transition-all duration-200 focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none resize-none"
+                  className="w-full rounded-2xl border border-hairline bg-canvas px-4 py-3 text-sm text-ink placeholder:text-ink-muted transition-[border-color,box-shadow] duration-200 focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none resize-none"
                 />
                 {touched.message && fieldErrors.message && (
-                  <p
+                  <motion.p initial={{ opacity: 0, y: -3 }} animate={{ opacity: 1, y: 0 }}
                     id="contact-message-error"
                     aria-live="polite"
                     className="mt-1 font-mono text-[11px] text-danger"
                   >
                     {fieldErrors.message}
-                  </p>
+                  </motion.p>
                 )}
               </div>
 
@@ -615,6 +608,11 @@ export function ContactSection() {
             </form>
           </div>
         </div>
+      </div>
+      <div className="sheet-actions">
+        <button type="button" onClick={handleSharePortfolio}><Share2 size={16}/> Share</button>
+        <button type="button" onClick={()=>handleCopy(PORTFOLIO_DATA.personal.email,'email','Email')}>Copy email</button>
+        <button type="button" onClick={()=>setMessage(!message)}>{message?'Details':'Message'}</button>
       </div>
     </section>
   );

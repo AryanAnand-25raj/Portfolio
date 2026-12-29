@@ -57,10 +57,11 @@ export const PORTFOLIO_DATA = {
   personal: {
     name: 'Aryan Anand',
     handle: 'AryanAnand-25raj',
-    title: 'Computer Science Engineering Student | Developer | Cloud Enthusiast',
+    title: 'Computer Science Student · Backend Developer',
     role: 'Software Developer',
     headline:
-      'B.Tech Computer Science & Engineering student building full-stack web applications, applied Python ML pipelines, and cloud-ready workflows.',
+      'I build web applications and explore the systems that power them.',
+    introduction: 'I focus on backend development, APIs and databases. I’m learning how to deploy what I build with AWS, Linux, Docker and CI/CD.',
     monogram: 'AA',
     avatar: '/assets/profile.jpg',
     avatarCutout: '/assets/profile-cutout.png',
@@ -69,8 +70,8 @@ export const PORTFOLIO_DATA = {
     location: 'Jammu / Greater Noida, India',
     timezone: 'Asia/Kolkata (UTC+05:30)',
     status: 'Available for Internships & Projects',
-    bio: 'I am a B.Tech Computer Science and Engineering undergraduate (2025–2029) at Galgotias College of Engineering and Technology (AKTU). My work focuses on full-stack web development with React and Next.js, backend systems with Node.js, Express, PHP, and MySQL/MongoDB, applied machine learning in Python, and hands-on cloud workflows on Linux and AWS.',
-    quote: 'Learning by building—turning foundational computer science into clean, usable software.',
+    bio: 'I’m Aryan, a Computer Science student at Galgotias College of Engineering and Technology. Building my first web apps made me curious about what happens after someone clicks a button. How does the server handle the request, store the data and send a response?',
+    quote: 'I like tracing a request from the interface to the database. When I’m away from a project, I practise data structures and algorithms.',
     email: 'Anandaryan406@gmail.com',
     phone: '+91 9906686163',
     card: {
@@ -121,8 +122,8 @@ export const PORTFOLIO_DATA = {
     },
     {
       title: 'Cloud',
-      description: 'Cloud storage, Linux environments, and containers',
-      items: ['AWS (S3, IAM)', 'Ubuntu Linux', 'Fedora Linux', 'Amazon Linux', 'Docker'],
+      description: 'Currently learning AWS, Linux, Docker, CI/CD and Kubernetes',
+      items: ['AWS (S3, IAM)', 'Ubuntu Linux', 'Fedora Linux', 'Amazon Linux', 'Docker', 'CI/CD', 'Kubernetes'],
     },
   ] as TechCategory[],
 
@@ -303,33 +304,6 @@ export const PORTFOLIO_DATA = {
   ] as AchievementItem[],
 
   projects: [
-    {
-      id: 'synthtrace-ai-platform',
-      title: 'SynthTrace — AI Observability & ML Pipeline UI',
-      tagline: 'Enterprise SaaS Landing Page & Interactive Telemetry Console',
-      description:
-        'Interactive SaaS landing page and live OpenTelemetry product preview featuring a 60-30-10 obsidian design system, interactive micro-UI controls, Cmd+K palette, and 3-step workflow deep-dive.',
-      category: 'AI & ML',
-      tags: ['Next.js', 'TypeScript', 'Tailwind CSS', 'Framer Motion', 'UI/UX'],
-      metrics: 'Interactive Live App',
-      featured: true,
-      demoUrl: '/synthtrace',
-      githubUrl: 'https://github.com/AryanAnand-25raj',
-      problem:
-        'AI and ML teams often lack a unified, low-noise interface to inspect live OpenTelemetry spans, prompt evaluations, and drift alerts together.',
-      solution:
-        'Designed and built SynthTrace with a 60-30-10 dark obsidian palette, an interactive 5-view telemetry console, a filterable Cmd+K command palette, and a 3-step workflow simulator.',
-      features: [
-        'Interactive 5-tab Hero Telemetry Console with live SVG area charts and trace waterfall table',
-        'Filterable Cmd+K command palette, runtime guardrail switches, and TS/PY SDK snippet switcher',
-        '3-step interactive workflow deep-dive and workspace provisioning modal',
-      ],
-      process: [
-        'Defined 60-30-10 obsidian and Electric Indigo (#6366F1) color tokens for WCAG AA+ contrast',
-        'Built modular TypeScript components for navbar, hero console, Bento micro-UI, and pricing',
-        'Verified zero TypeScript/lint errors and tested live routing at /synthtrace',
-      ],
-    },
     {
       id: 'sar-command-dashboard',
       title: 'Search & Rescue (SAR) Command Dashboard',

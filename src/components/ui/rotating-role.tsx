@@ -22,16 +22,17 @@ export function RotatingRole({ roles, intervalMs = 2800 }: RotatingRoleProps) {
   }, [intervalMs, roles.length, shouldReduceMotion]);
 
   return (
-    <span className="inline-flex h-[1.25em] overflow-hidden align-bottom" aria-live="polite">
+    <span className="inline-flex max-w-full overflow-clip align-bottom leading-snug" aria-live="off">
       <AnimatePresence initial={false} mode="wait">
         <motion.span
           key={roles[activeIndex]}
-          initial={shouldReduceMotion ? false : { opacity: 0, y: 14, filter: 'blur(4px)' }}
-          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-          exit={shouldReduceMotion ? undefined : { opacity: 0, y: -14, filter: 'blur(4px)' }}
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 14, scale: .98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={shouldReduceMotion ? undefined : { opacity: 0, y: -14, scale: .98 }}
           transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-          className="whitespace-nowrap"
+          className="relative"
         >
+          {!shouldReduceMotion && <motion.span aria-hidden className="absolute blur-sm" initial={{opacity:.7}} animate={{opacity:0}} transition={{duration:.3}}>{roles[activeIndex]}</motion.span>}
           {roles[activeIndex]}
         </motion.span>
       </AnimatePresence>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 440" font-family="monospace" font-size="24" fill="#183a34">
+<rect width="600" height="440" rx="32" fill="#244c44"/>
+<text x="40" y="54" fill="#ffffeb">Dispatch map</text><circle cx="540" cy="45" r="9" fill="#dfcaf7"/>
+<path stroke="#608678" stroke-width="22" d="M0 270L600 130M0 390L610 252M130 80L230 430M310 76L400 430M490 80L560 430"/><path stroke="#ffd19d" stroke-width="7" stroke-dasharray="12 6" fill="none" d="M92 370L205 345L170 230L515 150"/><circle cx="92" cy="370" r="18" fill="coral" stroke="white" stroke-width="5"/><circle cx="515" cy="150" r="18" fill="coral" stroke="white" stroke-width="5"/>
+</svg>

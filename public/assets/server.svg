@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 440" font-family="monospace" font-size="24" fill="#183a34">
+<rect width="600" height="440" rx="32" fill="#244c44"/>
+<text x="40" y="54" fill="#ffffeb">Deployment pipeline</text><circle cx="540" cy="45" r="9" fill="#dfcaf7"/>
+<rect x="50" y="170" width="144" height="96" rx="20" fill="#eddbff"/><text x="122" y="226" text-anchor="middle">Build</text><rect x="227" y="170" width="144" height="96" rx="20" fill="#f9f9de"/><text x="299" y="226" text-anchor="middle">Test</text><rect x="404" y="170" width="144" height="96" rx="20" fill="#b4d9c6"/><text x="476" y="226" text-anchor="middle">Deploy</text><path d="M194 218h33m144 0h33" stroke="white" stroke-width="4"/>
+</svg>

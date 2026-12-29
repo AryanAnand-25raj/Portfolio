@@ -1,10 +1,14 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
-import { motion, MotionConfig, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { RepositoryStory } from '@/components/sections/repository-story';
+import { ProjectDeck } from '@/components/projects/project-deck';
+import { Fingerprint, X, ArrowDown } from 'lucide-react';
+import { MagneticWrapper } from '@/components/ui/magnetic-button';
+import Image from 'next/image';
 import { IosNavbar } from '@/components/navbar/ios-navbar';
-import { InteractiveBackground } from '@/components/background/interactive-background';
-import { DigitalIdCard } from '@/components/intro/digital-id-card';
+import { WordMaskReveal } from '@/components/ui/wispr-motion';
 import { AboutSection } from '@/components/sections/about-section';
 import { ExpertiseSection } from '@/components/sections/expertise-section';
 import { ProjectsSection } from '@/components/projects/projects-section';
@@ -13,289 +17,78 @@ import { AchievementsSection } from '@/components/sections/achievements-section'
 import { ContactSection } from '@/components/contact/contact-section';
 import { Footer } from '@/components/footer';
 import { PORTFOLIO_DATA } from '@/data/portfolio-data';
-import { MagneticWrapper } from '@/components/ui/magnetic-button';
-import { RotatingRole } from '@/components/ui/rotating-role';
-import { Movable3DPortrait } from '@/components/ui/movable-3d-portrait';
-import { WordMaskReveal, MaskedLineReveal } from '@/components/ui/wispr-motion';
-import {
-  pageTransition,
-  staggerContainer,
-  staggerChildren,
-} from '@/lib/animations';
-import {
-  ArrowRight,
-  Mail,
-  Github,
-  CreditCard,
-  Terminal,
-  Cloud,
-  Cpu,
-} from 'lucide-react';
 
-function HeroParallaxColumn({ photoPopKey }: { photoPopKey: number }) {
-  const heroPortraitRef = useRef<HTMLDivElement | null>(null);
-  const shouldReduceMotion = useReducedMotion();
-  const { scrollYProgress: heroScrollProgress } = useScroll({
-    target: heroPortraitRef,
-    offset: ['start end', 'end start'],
+function ContactLauncher() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [opened,setOpened] = useState(false);
+  function open() {
+    setOpened(true);
+    dialog.current?.showModal();
+  }
+  useEffect(()=>{
+    const sync = () => { if(location.hash === '#contact') open(); else dialog.current?.close(); };
+    sync();
+    window.addEventListener('hashchange',sync);
+    return ()=>window.removeEventListener('hashchange',sync);
+  },[]);
+  return <>
+    <button className="contact-launcher" type="button" aria-label="Contact Aryan" title="Contact Aryan" aria-haspopup="dialog" onClick={open}><Fingerprint size={30} strokeWidth={1.6}/></button>
+    <dialog ref={dialog} className="contact-sheet bg-canvas text-ink" aria-label="Contact Aryan"
+      onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}
+      onClose={()=>{if(location.hash==='#contact')history.replaceState(null,'',location.pathname+location.search)}}>
+      <div>
+        <button className="absolute right-2 top-2 z-10 grid size-11 place-items-center rounded-full bg-surface text-ink shadow-md" type="button" aria-label="Close contact" onClick={()=>dialog.current?.close()}><X size={20}/></button>
+        {opened && <ContactSection/>}
+      </div>
+    </dialog>
+  </>;
+}
+
+function EditorialHome() {
+  const { personal } = PORTFOLIO_DATA;
+  const reduced = useReducedMotion();
+  const enter = (delay: number) => ({
+    initial: reduced ? false as const : { opacity: 0, y: 12 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: .5, delay, ease: [.22, 1, .36, 1] as const },
   });
-  const heroParallaxY = useTransform(heroScrollProgress, [0, 1], [-12, 26]);
-
-  return (
-    <motion.div
-      ref={heroPortraitRef}
-      style={{ y: shouldReduceMotion ? 0 : heroParallaxY }}
-      className="lg:col-span-5 relative mx-auto w-full max-w-sm"
-    >
-      <Movable3DPortrait
-        src={PORTFOLIO_DATA.personal.avatarCutout}
-        fallbackSrc={PORTFOLIO_DATA.personal.avatar}
-        alt={PORTFOLIO_DATA.personal.name}
-        aspectClassName="aspect-square"
-        loading="eager"
-        popTriggerKey={photoPopKey}
-        footer={
-          <div className="flex items-center justify-between rounded-2xl border border-hairline bg-surface/90 backdrop-blur-xl px-4 py-3 shadow-surface-md">
-            <div>
-              <p className="font-mono text-[10px] uppercase tracking-wider text-ink-secondary">
-                B.Tech CSE • AKTU
-              </p>
-              <p className="text-sm font-semibold text-ink">
-                Galgotias College (2025–2029)
-              </p>
-            </div>
-            <span className="rounded-xl border border-brand/30 bg-brand/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-brand">
-              AA // PORTFOLIO
-            </span>
-          </div>
-        }
-      >
-        <motion.div
-          animate={{ y: [0, -6, 0] }}
-          transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
-          style={{ transform: 'translateZ(48px)' }}
-          className="pointer-events-none hidden sm:flex items-center gap-2 rounded-2xl border border-hairline bg-surface/95 backdrop-blur-xl px-3.5 py-2 shadow-surface-md absolute -left-6 top-8"
-        >
-          <Terminal className="h-4 w-4 text-brand" />
-          <span className="font-mono text-[11px] text-ink">HTML, CSS &amp; JavaScript</span>
-        </motion.div>
-
-        <motion.div
-          animate={{ y: [0, 6, 0] }}
-          transition={{ duration: 5.2, repeat: Infinity, ease: 'easeInOut' }}
-          style={{ transform: 'translateZ(52px)' }}
-          className="pointer-events-none hidden sm:flex items-center gap-2 rounded-2xl border border-hairline bg-surface/95 backdrop-blur-xl px-3.5 py-2 shadow-surface-md absolute -right-5 bottom-24"
-        >
-          <Cloud className="h-4 w-4 text-brand" />
-          <span className="font-mono text-[11px] text-ink">MERN Stack</span>
-        </motion.div>
-
-        <motion.div
-          animate={{ y: [0, -5, 0] }}
-          transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut' }}
-          style={{ transform: 'translateZ(44px)' }}
-          className="pointer-events-none hidden sm:flex items-center gap-2 rounded-2xl border border-hairline bg-surface/95 backdrop-blur-xl px-3.5 py-2 shadow-surface-md absolute -left-4 bottom-20"
-        >
-          <Cpu className="h-4 w-4 text-brand" />
-          <span className="font-mono text-[11px] text-ink">Python ML</span>
-        </motion.div>
-      </Movable3DPortrait>
-    </motion.div>
-  );
+  return <section className="portfolio-intro mx-auto grid max-w-6xl items-center px-6">
+    <div>
+      <motion.p {...enter(0)} className="flex items-center gap-3 text-sm font-medium text-brand">
+        <span className="font-serif text-3xl tracking-tighter">{personal.monogram}</span>
+        {personal.title}
+      </motion.p>
+      <h1 className="my-6 font-serif text-[clamp(3.4rem,7vw,7rem)] leading-[.99] tracking-[-.035em]">
+        <WordMaskReveal trigger="mount" baseDelay={reduced ? 0 : .16} segments={[{text:"Hi, I’m"},{text:personal.name+'.',accent:true}]}/>
+      </h1>
+      <motion.p {...enter(.32)} className="max-w-lg text-2xl tracking-tight md:text-3xl">{personal.headline}</motion.p>
+      <motion.p {...enter(.43)} className="my-6 max-w-lg leading-7 text-ink-secondary">{personal.introduction}</motion.p>
+      <motion.div {...enter(.54)} className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium">
+        <MagneticWrapper><a href="#selected" className="gap-2 rounded-full bg-brand px-5 py-3 text-brand-fg transition-colors hover:bg-brand-hover">Explore Projects <ArrowDown size={16}/></a></MagneticWrapper>
+      </motion.div>
+    </div>
+    <figure className="mx-auto w-full max-w-[460px]">
+      <Image src={personal.avatarCutout} alt={personal.name} width={896} height={1096} sizes="(min-width:1024px) 460px, (min-width:768px) 42vw, 90vw" priority draggable={false} className="h-auto w-full"/>
+      <figcaption className="flex items-center justify-center gap-2 pt-4 text-sm"><span className="size-2 rounded-full bg-brand"/>{personal.status}</figcaption>
+    </figure>
+  </section>
 }
 
 export default function HomePage() {
-  const [isPortfolioOpen, setIsPortfolioOpen] = useState(false);
-  const [photoPopKey, setPhotoPopKey] = useState(0);
-
-  useEffect(() => {
-    // Open main portfolio automatically when visiting a deep-linked section/filter URL
-    const params = new URLSearchParams(window.location.search);
-    if (
-      params.has('project') ||
-      params.has('q') ||
-      params.has('cat') ||
-      params.has('tags') ||
-      params.has('sort') ||
-      (window.location.hash && window.location.hash !== '#home' && window.location.hash !== '#id-pass')
-    ) {
-      setIsPortfolioOpen(true);
-      setPhotoPopKey((k) => k + 1);
-    }
-
-    const onHashChange = () => {
-      if (window.location.hash === '#home' || window.location.hash === '') {
-        setPhotoPopKey((k) => k + 1);
-      } else if (window.location.hash === '#id-pass') {
-        setIsPortfolioOpen(false);
-      }
-    };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
-
-  const handleOpenPortfolio = () => {
-    setIsPortfolioOpen(true);
-    setPhotoPopKey((k) => k + 1);
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  };
-
-  const handleBackToCard = () => {
-    setIsPortfolioOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const scrollToSection = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) {
-      const headerOffset = 90;
-      const elementPosition = el.getBoundingClientRect().top;
-      const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
-      window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
-    }
-  };
-
-  return (
-    <MotionConfig reducedMotion="user">
-      <div className="relative min-h-screen bg-canvas text-ink overflow-x-clip transition-colors duration-300">
-        <InteractiveBackground />
-
-        {!isPortfolioOpen ? (
-          <motion.div
-            key="id-card-stage"
-            initial={{ opacity: 0, scale: 0.98 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10"
-          >
-            <DigitalIdCard
-              onEnter={handleOpenPortfolio}
-              onSkip={handleOpenPortfolio}
-            />
-          </motion.div>
-        ) : (
-          <motion.div
-            key="main-portfolio-stage"
-            variants={pageTransition}
-            initial="initial"
-            animate="animate"
-            className="relative z-10"
-          >
-              <IosNavbar onShowCard={handleBackToCard} />
-
-              <main id="home" className="pt-20 md:pt-28">
-                {/* 1. HERO SECTION */}
-                <section className="py-16 sm:py-24 px-4 max-w-6xl mx-auto">
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-                    {/* Left: Staggered Text Reveal & Magnetic CTAs (7 cols) */}
-                    <motion.div
-                      variants={staggerContainer}
-                      initial="hidden"
-                      animate="visible"
-                      className="lg:col-span-7 text-center lg:text-left"
-                    >
-                      <motion.div
-                        variants={staggerChildren}
-                        className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-surface px-3.5 py-1.5 font-mono text-xs text-brand shadow-surface-sm mb-6"
-                      >
-                        <span className="h-2 w-2 rounded-full bg-success animate-pulse" />
-                        <span>{PORTFOLIO_DATA.personal.status}</span>
-                      </motion.div>
-
-                      <motion.p
-                        variants={staggerChildren}
-                        className="font-mono text-xs sm:text-sm uppercase tracking-[0.2em] text-ink-secondary"
-                      >
-                        {PORTFOLIO_DATA.personal.title}
-                      </motion.p>
-
-                      <h1 className="mt-3 text-4xl sm:text-5xl md:text-[3.75rem] font-bold tracking-[-0.035em] text-ink leading-[1.06]">
-                        <WordMaskReveal
-                          trigger="mount"
-                          segments={[{ text: 'ARYAN ANAND' }]}
-                        />
-                        <span className="block mt-2 text-2xl sm:text-3xl md:text-4xl font-semibold text-brand">
-                          <RotatingRole
-                            roles={[
-                              'Web Development Foundations.',
-                              'Python ML Explorer.',
-                              'MERN Stack Learner.',
-                            ]}
-                          />
-                        </span>
-                      </h1>
-
-                      <MaskedLineReveal delay={0.14}>
-                        <p className="mt-5 text-sm sm:text-base leading-relaxed text-ink-secondary max-w-2xl mx-auto lg:mx-0">
-                          {PORTFOLIO_DATA.personal.headline}
-                        </p>
-                      </MaskedLineReveal>
-
-                      <motion.div
-                        variants={staggerChildren}
-                        className="mt-8 flex flex-wrap items-center justify-center lg:justify-start gap-3.5"
-                      >
-                        <MagneticWrapper>
-                          <button
-                            type="button"
-                            onClick={() => scrollToSection('projects')}
-                            className="group inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-brand-fg shadow-brand-glow transition-all duration-200 hover:bg-brand-hover active:scale-[0.98]"
-                          >
-                            <span>View Projects</span>
-                            <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-                          </button>
-                        </MagneticWrapper>
-
-                        <MagneticWrapper strength={0.16}>
-                          <button
-                            type="button"
-                            onClick={() => scrollToSection('contact')}
-                            className="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface px-6 py-3 text-sm font-medium text-ink shadow-surface-sm transition-all duration-200 hover:border-brand/50 hover:bg-surface-alt active:scale-[0.98]"
-                          >
-                            <Mail className="h-4 w-4 text-brand" />
-                            <span>Contact Me</span>
-                          </button>
-                        </MagneticWrapper>
-
-                        <a
-                          href={PORTFOLIO_DATA.personal.socials.github}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface/80 px-4 py-3 font-mono text-xs text-ink-secondary shadow-surface-sm transition-colors duration-200 hover:border-brand/40 hover:text-ink"
-                        >
-                          <Github className="h-4 w-4" />
-                          <span>GitHub</span>
-                        </a>
-
-                        <button
-                          type="button"
-                          onClick={handleBackToCard}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface/80 px-4 py-3 font-mono text-xs text-brand shadow-surface-sm transition-colors duration-200 hover:border-brand/40"
-                          title="Return to Portfolio Card"
-                        >
-                          <CreditCard className="h-4 w-4" />
-                          <span>ID Card</span>
-                        </button>
-                      </motion.div>
-                    </motion.div>
-
-                    {/* Right: Background-Free 3D Movable & Pop-Up Portrait (5 cols) */}
-                    <HeroParallaxColumn photoPopKey={photoPopKey} />
-                  </div>
-                </section>
-
-                <AboutSection />
-                <ExpertiseSection />
-                <ProjectsSection />
-                <LearningJourney />
-                <AchievementsSection />
-                <ContactSection />
-              </main>
-
-              <Footer />
-            </motion.div>
-          )}
-      </div>
-    </MotionConfig>
-  );
+  return <div className="editorial-home min-h-screen overflow-x-clip bg-canvas text-ink">
+    <a href="#home" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:bg-surface focus:p-4">Skip to content</a>
+    <IosNavbar/>
+    <main tabIndex={-1} id="home" className="pt-20">
+      <EditorialHome/>
+      <AboutSection/>
+      <ProjectDeck/>
+      <ProjectsSection/>
+      <RepositoryStory/>
+      <ExpertiseSection/>
+      <LearningJourney/>
+      <AchievementsSection/>
+    </main>
+    <ContactLauncher/>
+    <Footer/>
+  </div>
 }

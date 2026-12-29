@@ -326,3 +326,34 @@ export function createIdPassCreditCardTextures(
     },
   };
 }
+export function createWovenStrap() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 640;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#103c43';
+  ctx.fillRect(0, 0, 128, 640);
+  for (let y = -128; y < 768; y += 4) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(64, y + 46);
+    ctx.lineTo(128, y);
+    ctx.strokeStyle = y % 8 ? '#ace4da45' : '#061d2c99';
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#b5e0d9';
+  ctx.fillRect(6, 0, 2, 640);
+  ctx.fillRect(120, 0, 2, 640);
+  ctx.translate(64, 320);
+  ctx.rotate(Math.PI / 2);
+  ctx.font = 'bold 56px monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('AA // PORTFOLIO', 0, 0);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapT = THREE.RepeatWrapping;
+  map.anisotropy = 4;
+  return map;
+}
+
