@@ -49,7 +49,7 @@ export function WordMaskReveal({
       <span className={className}>
         {segments.map((seg, i) => (
           <span key={i} className={seg.accent ? 'text-brand' : undefined}>
-            {seg.text}
+            {i > 0 && ' '}{seg.text}
           </span>
         ))}
       </span>
@@ -61,7 +61,8 @@ export function WordMaskReveal({
       {words.map((item, idx) => (
         <span
           key={`${item.word}-${idx}`}
-          className="inline-block overflow-hidden align-bottom"
+          className="inline-block overflow-clip align-bottom"
+          style={{ marginInlineEnd: idx < words.length - 1 ? '0.23em' : 0 }}
         >
           <motion.span
             initial={{ y: '105%', opacity: 0 }}
@@ -95,12 +96,12 @@ interface HighlightWordProps {
 }
 
 function HighlightWord({ word, index, total, progress }: HighlightWordProps) {
-  const start = index / total;
-  const end = Math.min(1, start + 1.35 / total);
-  const opacity = useTransform(progress, [start, end], [0.28, 1]);
+  const start = index / (total + 3);
+  const end = (index + 4) / (total + 3);
+  const opacity = useTransform(progress, [start, end], [0.4, 1]);
 
   return (
-    <motion.span style={{ opacity }} className="inline-block will-change-[opacity]">
+    <motion.span style={{ opacity }} className="inline-block">
       {word}
     </motion.span>
   );
@@ -135,7 +136,9 @@ export function ScrollWordHighlight({ text, className }: ScrollWordHighlightProp
   }
 
   return (
-    <p ref={containerRef} aria-label={text} className={className}>
+    <p ref={containerRef} className={className}>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden="true">
       {words.map((word, idx) => (
         <React.Fragment key={`${word}-${idx}`}>
           <HighlightWord
@@ -147,6 +150,7 @@ export function ScrollWordHighlight({ text, className }: ScrollWordHighlightProp
           {idx < words.length - 1 ? ' ' : ''}
         </React.Fragment>
       ))}
+      </span>
     </p>
   );
 }

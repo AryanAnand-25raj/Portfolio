@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, ThreeEvent, useFrame, useThree } from '@react-three/fiber';
-import { PerformanceMonitor } from '@react-three/drei';
+import { Environment, Lightformer, PerformanceMonitor } from '@react-three/drei';
 import {
   BallCollider,
   CuboidCollider,
@@ -20,7 +20,7 @@ import {
   ImpulseVector,
   PassSeasonMode,
 } from './id-pass-types';
-import { createIdPassCreditCardTextures } from './create-pass-texture';
+import { createIdPassCreditCardTextures, createWovenStrap } from './create-pass-texture';
 
 function createRoundedCardShape(width: number, height: number, radius: number): THREE.Shape {
   const s = new THREE.Shape();
@@ -46,6 +46,7 @@ interface IdPassCanvasProps {
   isHidden: boolean;
   reducedMotion: boolean;
   simHandleRef: React.MutableRefObject<IdPassSimHandle | null>;
+  onFlip: () => void;
   onTapPass: () => void;
   onWebGLFailure: () => void;
 }
@@ -92,6 +93,13 @@ const CAUSTIC_FRAGMENT = /* glsl */ `
     vec3 topCol = mix(vec3(0.16, 0.44, 0.52), vec3(0.05, 0.18, 0.24), uIsDark);
     vec3 col = mix(deepCol, topCol, smoothstep(0.0, 1.0, uv.y));
     col += vec3(0.18, 0.55, 0.60) * caustic * 0.28 * (1.0 - uFrost * 0.65);
+
+    float ray = (uv.x - .42) / (1.45 - uv.y) + .035 * wave;
+    float shafts = pow(.5 + .5 * sin(ray * 32. + n1 * 3.), 6.);
+    col += vec3(.22,.72,.85) * shafts * uv.y * uv.y * .17;
+    float surface = .91 + .009 * sin(uv.x * 21. + uTime) + .012 * wave;
+    col += vec3(.34,.85,.88) * exp(-abs(uv.y-surface)*200.) * .48;
+    col *= 1. - .46 * smoothstep(surface, surface+.012, uv.y);
 
     // Radial rim frost crystallization during seasonal freeze mode
     vec2 centered = uv - 0.5;
@@ -141,8 +149,8 @@ const ICE_OVERLAY_FRAGMENT = /* glsl */ `
     // Procedural branching fracture lines weighted toward perimeter + middle cracks as stress grows
     float angle = atan(p.y, p.x);
     float spoke = abs(sin(angle * 7.0 + noise(p * 10.0) * 1.6));
-    float crackLine = smoothstep(0.045, 0.0, spoke - 0.01) * smoothstep(0.12, 0.45, length(p));
-    float cracks = crackLine * uCracks * uFrost;
+    float crackLine = (1. - smoothstep(.009, .046, spoke)) * smoothstep(.43 - .36*uCracks, .49 - .32*uCracks, length(p));
+    float cracks = crackLine * smoothstep(.0,.21,uCracks) * uFrost;
 
     vec3 iceColor = mix(vec3(0.74, 0.92, 0.99), vec3(0.95, 0.99, 1.0), cracks);
     float alpha = clamp(rim * 0.42 + cracks * 0.72, 0.0, 0.78);
@@ -172,25 +180,14 @@ function DemandLoopDriver({
   useEffect(() => {
     if (!isVisible || isHidden) return;
 
-    let rafId = 0;
-    const tick = () => {
-      const now = performance.now();
-      const shouldStep =
-        activeRef.current ||
-        now < wakeUntilRef.current ||
-        (!reducedMotion && seasonMode === 'underwater');
-
-      if (shouldStep) {
-        invalidate();
-      }
-      rafId = window.requestAnimationFrame(tick);
-    };
-
     invalidate();
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [activeRef, wakeUntilRef, isVisible, isHidden, reducedMotion, seasonMode, invalidate]);
+  }, [isVisible, isHidden, reducedMotion, seasonMode, invalidate]);
 
+  useFrame(() => {
+    if (isVisible && !isHidden && (activeRef.current ||
+      performance.now() < wakeUntilRef.current ||
+      (!reducedMotion && seasonMode === 'underwater'))) invalidate();
+  });
   return null;
 }
 
@@ -204,6 +201,7 @@ interface TankContextProps {
   simHandleRef: React.MutableRefObject<IdPassSimHandle | null>;
   activeSimRef: React.MutableRefObject<boolean>;
   wakeUntilRef: React.MutableRefObject<number>;
+  onFlip: () => void;
   onTapPass: () => void;
   onWebGLFailure: () => void;
 }
@@ -218,10 +216,28 @@ function UnderwaterTankContent({
   simHandleRef,
   activeSimRef,
   wakeUntilRef,
+  onFlip,
   onTapPass,
   onWebGLFailure,
 }: TankContextProps) {
-  const { gl, camera, invalidate } = useThree();
+  const { gl, camera, invalidate, size } = useThree();
+  const aspect = size.width / Math.max(1, size.height);
+  const distance = Math.max(5.3, 4.45 / Math.max(.4, aspect));
+  React.useLayoutEffect(() => {
+    camera.position.set(0, .64, distance);
+    invalidate();
+  }, [camera, distance, invalidate]);
+  const fishShape = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.moveTo(-.65, .16);
+    shape.quadraticCurveTo(.1, 1.08, 1, 0);
+    shape.quadraticCurveTo(.1, -1.08, -.65, -.16);
+    shape.lineTo(-1.12, -.55);
+    shape.lineTo(-1, 0);
+    shape.lineTo(-1.12, .55);
+    shape.closePath();
+    return shape;
+  }, []);
   const { rapier } = useRapier();
 
   // Fixed anchor + 4 rope segments + badge rigid body (refs only; never stored in React state)
@@ -278,6 +294,25 @@ function UnderwaterTankContent({
   const tempLocalTop = useMemo(() => new THREE.Vector3(0, 0.77, 0), []);
   const tempDummy = useMemo(() => new THREE.Object3D(), []);
   const simTimeRef = useRef(0);
+  const rear = useRef(false);
+  const strap = useMemo(createWovenStrap, []);
+  useEffect(() => () => strap.dispose(), [strap]);
+  const smooth = useRef(false);
+  const angles = useMemo(() => new THREE.Euler(0, 0, 0, 'YXZ'), []);
+  const glare = useMemo(() => new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, vertexShader: CAUSTIC_VERTEX,
+    uniforms: { tilt: { value: new THREE.Vector2() } },
+    fragmentShader: `
+      varying vec2 vUv;
+      uniform vec2 tilt;
+      void main() {
+        float x = vUv.x + .32*vUv.y - .68 + tilt.y*.73 + tilt.x*.35;
+        vec3 film = .65 + .35*cos(vec3(0.,2.,4.) + x*13. + tilt.x*4.);
+        float band = exp(-36.*x*x) * (.035 + .16*min(1.,length(tilt)*3.));
+        gl_FragColor = vec4(film, band);
+      }`,
+  }), []);
+  useEffect(() => () => glare.dispose(), [glare]);
 
   // Sync seasonal state refs cleanly
   const seasonRef = useRef<PassSeasonMode>(seasonMode);
@@ -349,7 +384,13 @@ function UnderwaterTankContent({
       const d = a + 3;
       indices.push(a, b, c, b, d, c);
     }
-    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const uv = new Float32Array((ribbonSegments + 1) * 4);
+    for (let i = 0; i <= ribbonSegments; i++) {
+      uv[i*4+2] = 1;
+      uv[i*4+1] = uv[i*4+3] = 1 - i / ribbonSegments;
+    }
+    geom.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
     geom.setIndex(indices);
     return geom;
   }, []);
@@ -363,8 +404,7 @@ function UnderwaterTankContent({
       new THREE.CatmullRomCurve3(
         Array.from({ length: 6 }, () => new THREE.Vector3()),
         false,
-        'catmullrom',
-        0.45
+        'chordal'
       ),
     []
   );
@@ -469,12 +509,27 @@ function UnderwaterTankContent({
         wakeUntilRef.current = Math.max(wakeUntilRef.current, performance.now() + 2600);
         invalidate();
       },
+      flip: () => {
+        const body = cardRef.current;
+        if (!body) return;
+        rear.current = !rear.current;
+        body.applyTorqueImpulse({ x: 0, y: rear.current ? 2.6 : -2.6, z: 0 }, true);
+        wakeUntilRef.current = performance.now() + 2200;
+        invalidate();
+      },
       resetPose: () => {
+        rear.current = false;
+        smooth.current = false;
+        gl.domElement.style.touchAction = 'pan-y';
+        const pointer = dragStateRef.current.pointerId;
+        if (pointer !== null && gl.domElement.hasPointerCapture(pointer)) gl.domElement.releasePointerCapture(pointer);
+        dragStateRef.current.pointerId = null;
+        impulseQueueRef.current = { x: 0, y: 0, z: 0 };
         const anchorY = ID_PASS_PHYSICS_CONFIG.anchorY;
         segRefs.forEach((r, idx) => {
           const b = r.current;
           if (!b) return;
-          b.setTranslation({ x: 0, y: anchorY - (idx + 1) * 0.25, z: 0 }, true);
+          b.setTranslation({ x: 0, y: anchorY - (idx + 1) * segLen, z: 0 }, true);
           b.setLinvel({ x: 0, y: 0, z: 0 }, true);
           b.setAngvel({ x: 0, y: 0, z: 0 }, true);
         });
@@ -494,7 +549,7 @@ function UnderwaterTankContent({
     return () => {
       simHandleRef.current = null;
     };
-  }, [simHandleRef, segRefs, rapier, activeSimRef, wakeUntilRef, invalidate]);
+  }, [segLen, gl, simHandleRef, segRefs, rapier, activeSimRef, wakeUntilRef, invalidate]);
 
   // WebGL context loss / restoration handling
   useEffect(() => {
@@ -522,8 +577,9 @@ function UnderwaterTankContent({
   useEffect(() => {
     const dom = gl.domElement;
 
-    const finishDrag = () => {
+    const finishDrag = (event?: PointerEvent) => {
       const ds = dragStateRef.current;
+      if (event && event.pointerId !== ds.pointerId) return;
       if (!ds.isDragging) return;
       const pid = ds.pointerId;
       ds.isDragging = false;
@@ -541,10 +597,12 @@ function UnderwaterTankContent({
       const card = cardRef.current;
       if (card) {
         card.setBodyType(rapier.RigidBodyType.Dynamic, true);
+        ds.releaseVel.multiplyScalar(Math.exp(-Math.max(0, performance.now() - ds.lastMoveTs - 42) / 75));
         const speed = ds.releaseVel.length();
         if (speed > 4.8) {
           ds.releaseVel.multiplyScalar(4.8 / speed);
         }
+        card.applyTorqueImpulse({x:0, y:ds.releaseVel.x * .28, z:-ds.releaseVel.x * .08}, true);
         card.setLinvel(
           {
             x: ds.releaseVel.x,
@@ -555,7 +613,7 @@ function UnderwaterTankContent({
         );
       }
 
-      if (ds.movedPx < 7) {
+      if (event?.type === 'pointerup' && ds.movedPx < 7) {
         onTapPass();
       }
       activeSimRef.current = true;
@@ -623,6 +681,8 @@ function UnderwaterTankContent({
     if (!card) return;
 
     const ds = dragStateRef.current;
+    if (ds.isDragging || !e.isPrimary) return;
+    if (seasonRef.current === "frozen") { onTapPass(); return; }
     const tr = card.translation();
     ds.isDragging = true;
     ds.pointerId = e.pointerId;
@@ -660,7 +720,7 @@ function UnderwaterTankContent({
     const reduced = reducedRef.current;
 
     if (!reduced) {
-      simTimeRef.current += isFrozen ? dt * 0.15 : dt;
+      if (!isFrozen) simTimeRef.current += dt;
     }
 
     // Update shaders smoothly
@@ -688,11 +748,9 @@ function UnderwaterTankContent({
     if (card) {
       const ds = dragStateRef.current;
       if (ds.isDragging) {
-        card.setNextKinematicTranslation({
-          x: ds.targetWorld.x,
-          y: ds.targetWorld.y,
-          z: ds.targetWorld.z,
-        });
+        const current = card.translation();
+        tempHit.set(current.x,current.y,current.z).lerp(ds.targetWorld, 1 - Math.exp(-35 * dt));
+        card.setNextKinematicTranslation(tempHit);
       } else {
         // Apply queued external impulses (Shake button, desktop window shake, DeviceMotion)
         const q = impulseQueueRef.current;
@@ -714,6 +772,10 @@ function UnderwaterTankContent({
         const vel = card.linvel();
         const ang = card.angvel();
         const rot = card.rotation();
+        angles.setFromQuaternion(tempCardQuat.set(rot.x,rot.y,rot.z,rot.w));
+        const yaw = angles.y - (rear.current ? Math.PI : 0);
+        const error = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+        glare.uniforms.tilt.value.set(angles.x, Math.sin(angles.y));
 
         if (isFrozen) {
           // Seasonal freeze damps fluid velocity toward calm stillness
@@ -737,9 +799,9 @@ function UnderwaterTankContent({
           // Gentle righting torque so pass stays front-readable underwater
           card.applyTorqueImpulse(
             {
-              x: (-rot.x * 1.35 - ang.x * 0.55) * dt,
-              y: (-rot.y * 0.45 - ang.y * 0.45) * dt,
-              z: (-rot.z * 1.15 - ang.z * 0.55) * dt,
+              x: (-angles.x * 2.2 - ang.x * 0.65) * dt,
+              y: (-error * ID_PASS_PHYSICS_CONFIG.twistSpring - ang.y * ID_PASS_PHYSICS_CONFIG.twistDamping) * dt,
+              z: (-angles.z * 1.6 - ang.z * 0.55) * dt,
             },
             !reduced
           );
@@ -760,7 +822,7 @@ function UnderwaterTankContent({
         }
 
         activeSimRef.current =
-          spd > 0.035 || aSpd > 0.035 || Math.abs(causticMat.uniforms.uFrost.value - targetFrost) > 0.02;
+          (!isFrozen && (spd > 0.035 || aSpd > 0.035)) || Math.abs(causticMat.uniforms.uFrost.value - targetFrost) > 0.02;
       }
 
       // Rebuild lanyard ribbon vertices in-place from anchor -> segments -> card clip
@@ -772,7 +834,10 @@ function UnderwaterTankContent({
           const s = segRefs[i].current;
           if (s) {
             const p = s.translation();
-            ribbonCurve.points[i + 1].set(p.x, p.y, p.z);
+            const point = ribbonCurve.points[i+1];
+            tempHit.set(p.x,p.y,p.z);
+            const speed = Math.min(6, point.distanceTo(tempHit) / Math.max(dt,.001));
+            point.lerp(tempHit, smooth.current ? 1 - Math.exp(-(16 + speed*6)*dt) : 1);
           }
         }
         const cPos = card.translation();
@@ -782,25 +847,40 @@ function UnderwaterTankContent({
         ribbonCurve.points[5].copy(tempCardAnchor);
 
         const posAttr = ribbonGeometry.getAttribute('position') as THREE.BufferAttribute;
-        const halfWidth = 0.068;
+        smooth.current = true;
+        const halfWidth = 0.078;
+        const uv = ribbonGeometry.getAttribute('uv');
+        let distance = 0;
         for (let i = 0; i <= ribbonSegments; i++) {
           const pt = ribbonCurve.getPoint(i / ribbonSegments, tempHit);
-          posAttr.setXYZ(i * 2, pt.x - halfWidth, pt.y, pt.z);
-          posAttr.setXYZ(i * 2 + 1, pt.x + halfWidth, pt.y, pt.z);
+          if (i) distance += pt.distanceTo(tempCardAnchor);
+          tempCardAnchor.copy(pt);
+          uv.setY(i*2, 1-distance/.78);
+          uv.setY(i*2+1, 1-distance/.78);
+          ribbonCurve.getPoint(Math.min(1, i/ribbonSegments+.005),tempCamDir);
+          if (i === ribbonSegments) {
+            ribbonCurve.getPoint(.995,tempCamDir);
+            tempCamDir.subVectors(pt,tempCamDir);
+          } else tempCamDir.sub(pt);
+          const width = halfWidth / Math.max(.00001, Math.hypot(tempCamDir.x,tempCamDir.y));
+          const dx = -tempCamDir.y * width, dy = tempCamDir.x * width;
+          posAttr.setXYZ(i*2, pt.x-dx, pt.y-dy, pt.z);
+          posAttr.setXYZ(i*2+1, pt.x+dx, pt.y+dy, pt.z);
         }
+        uv.needsUpdate = true;
         posAttr.needsUpdate = true;
       }
     }
 
     // Update instanced underwater bubbles & fish
     if (bubbleMeshRef.current) {
-      const bubbleSpeedScale = isFrozen || reduced ? 0 : 1;
+
       for (let i = 0; i < bubbleSeeds.length; i++) {
         const b = bubbleSeeds[i];
-        const rawY = ((b.y + 2.2 + simTimeRef.current * b.speed * bubbleSpeedScale) % 4.4) - 2.2;
-        const driftX = b.x + Math.sin(simTimeRef.current * 1.4 + b.phase) * 0.08 * (1 - causticMat.uniforms.uFrost.value);
+        const rawY = ((b.y + 2.2 + simTimeRef.current * b.speed) % 4.4) - 2.2;
+        const driftX = b.x + Math.sin(simTimeRef.current * 1.4 + b.phase) * 0.08;
         tempDummy.position.set(driftX, rawY, b.z);
-        const s = b.size * (isFrozen ? 0.85 : 1);
+        const s = b.size;
         tempDummy.scale.set(s, s, s);
         tempDummy.rotation.set(0, 0, 0);
         tempDummy.updateMatrix();
@@ -831,13 +911,18 @@ function UnderwaterTankContent({
 
   return (
     <>
+      <Environment resolution={256} frames={1}>
+        <Lightformer position={[0,4,3]} rotation={[-.85,0,0]} scale={[8,.65,1]} intensity={4}/>
+        <Lightformer position={[-4,1,2]} rotation={[0,1.1,0]} scale={[.65,6,1]} color="#c1ebff" intensity={5}/>
+        <Lightformer position={[4,0,-2]} rotation={[0,-1.9,0]} scale={[1,5,1]} intensity={3}/>
+      </Environment>
       <ambientLight intensity={isDark ? 0.95 : 1.15} />
       <directionalLight position={[2.8, 4.2, 4.5]} intensity={1.35} color="#d8f7ff" />
       <pointLight position={[-2.2, -1.2, 2.5]} intensity={0.8} color="#38bdf8" />
 
       {/* Underwater Backdrop Caustic & Seasonal Rim Frost Quad */}
-      <mesh position={[0, 0.1, -1.35]} material={causticMat} raycast={() => null}>
-        <planeGeometry args={[7.2, 5.6]} />
+      <mesh position={[0, .64, -1.35]} material={causticMat} raycast={() => null}>
+        <planeGeometry args={[(distance+1.35)*.7*aspect, (distance+1.35)*.7]} />
       </mesh>
 
       {/* Instanced Rising Bubbles */}
@@ -846,7 +931,7 @@ function UnderwaterTankContent({
         <meshStandardMaterial
           color="#b8f3ff"
           transparent
-          opacity={0.45}
+          opacity={0.24}
           roughness={0.12}
           metalness={0.1}
         />
@@ -854,21 +939,19 @@ function UnderwaterTankContent({
 
       {/* Instanced Lightweight Geometric Fish */}
       <instancedMesh ref={fishMeshRef} args={[undefined, undefined, fishSeeds.length]}>
-        <octahedronGeometry args={[1, 0]} />
+        <shapeGeometry args={[fishShape, 6]} />
         <meshStandardMaterial
+          side={THREE.DoubleSide}
           color={isDark ? '#5eead4' : '#0d9488'}
           transparent
-          opacity={0.65}
+          opacity={0.28}
           roughness={0.35}
         />
       </instancedMesh>
 
       {/* Smooth Curve Lanyard Ribbon */}
       <mesh geometry={ribbonGeometry} frustumCulled={false}>
-        <meshStandardMaterial
-          color={seasonMode === 'frozen' ? '#93c5fd' : '#0d9488'}
-          roughness={0.42}
-          metalness={0.22}
+        <meshBasicMaterial map={strap}
           side={THREE.DoubleSide}
         />
       </mesh>
@@ -889,7 +972,7 @@ function UnderwaterTankContent({
           key={idx}
           ref={refObj}
           type="dynamic"
-          position={[0, ID_PASS_PHYSICS_CONFIG.anchorY - (idx + 1) * 0.25, 0]}
+          position={[0, ID_PASS_PHYSICS_CONFIG.anchorY - (idx + 1) * segLen, 0]}
           linearDamping={1.9}
           angularDamping={2.0}
           colliders={false}
@@ -902,14 +985,18 @@ function UnderwaterTankContent({
         ref={cardRef}
         type="dynamic"
         colliders={false}
-        position={[0, ID_PASS_PHYSICS_CONFIG.cardInitialY, 0]}
+        position={reducedMotion ? [0, ID_PASS_PHYSICS_CONFIG.cardInitialY, 0] : [.42, .81, .04]}
+        rotation={reducedMotion ? [0,0,0] : [.08, -.32, .14]}
         linearDamping={1.45}
         angularDamping={1.9}
       >
         <CuboidCollider args={[1.19, 0.75, 0.045]} mass={1.15} restitution={0.12} />
 
         {/* Horizontal Credit-Card Titanium Body with Interactive Drag */}
-        <group onPointerDown={handleCardPointerDown}>
+        <group onPointerDown={handleCardPointerDown} onDoubleClick={event => {
+          event.stopPropagation();
+          onFlip();
+        }}>
           {/* Top metal swivel clip */}
           <mesh position={[0, 0.79, 0]}>
             <boxGeometry args={[0.28, 0.11, 0.08]} />
@@ -918,8 +1005,8 @@ function UnderwaterTankContent({
 
           {/* Rounded-Edge Extruded Titanium Credit Card Slab */}
           <mesh geometry={cardBodyGeometry}>
-            <meshStandardMaterial
-              color={isDark ? '#1e242c' : '#d6d2c7'}
+            <meshPhysicalMaterial clearcoat={0.32} clearcoatRoughness={0.24}
+              color={isDark ? '#8795a0' : '#d6d2c7'}
               metalness={0.76}
               roughness={0.24}
             />
@@ -927,16 +1014,18 @@ function UnderwaterTankContent({
 
           {/* Crisp Rounded Front Credit Card Face */}
           <mesh position={[0, 0, 0.032]} geometry={cardFaceGeometry}>
-            <meshStandardMaterial
+            <meshPhysicalMaterial clearcoat={0.32} clearcoatRoughness={0.24}
               map={cardTextures.frontTexture}
               roughness={0.28}
               metalness={0.18}
             />
           </mesh>
 
+          <mesh geometry={cardFaceGeometry} material={glare} position={[0,0,.033]} raycast={() => null}/>
+          <mesh geometry={cardFaceGeometry} material={glare} position={[0,0,-.033]} rotation={[0,Math.PI,0]} raycast={() => null}/>
           {/* Crisp Rounded Rear Credit Card Face (magnetic stripe & seal) */}
           <mesh position={[0, 0, -0.032]} rotation={[0, Math.PI, 0]} geometry={cardFaceGeometry}>
-            <meshStandardMaterial
+            <meshPhysicalMaterial clearcoat={0.32} clearcoatRoughness={0.24}
               map={cardTextures.backTexture}
               roughness={0.34}
               metalness={0.22}
@@ -946,8 +1035,8 @@ function UnderwaterTankContent({
       </RigidBody>
 
       {/* Surface Refraction & Seasonal Ice Crack Mask */}
-      <mesh position={[0, 0.1, 0.72]} material={iceOverlayMat} renderOrder={2} raycast={() => null}>
-        <planeGeometry args={[5.8, 4.4]} />
+      <mesh position={[0, .64, 0.72]} material={iceOverlayMat} renderOrder={2} raycast={() => null}>
+        <planeGeometry args={[(distance-.72)*.7*aspect, (distance-.72)*.7]} />
       </mesh>
     </>
   );
@@ -961,9 +1050,17 @@ export default function IdPassCanvas({
   isHidden,
   reducedMotion,
   simHandleRef,
+  onFlip,
   onTapPass,
   onWebGLFailure,
 }: IdPassCanvasProps) {
+  const [still, setStill] = useState(false);
+  useEffect(() => {
+    setStill(false);
+    if (seasonMode !== 'frozen') return;
+    const timer = window.setTimeout(() => setStill(true), 1400);
+    return () => window.clearTimeout(timer);
+  }, [seasonMode]);
   const [dpr, setDpr] = useState(1.35);
   const activeSimRef = useRef(true);
   const wakeUntilRef = useRef(0);
@@ -1011,7 +1108,7 @@ export default function IdPassCanvas({
           timeStep={ID_PASS_PHYSICS_CONFIG.fixedTimeStep}
           maxCcdSubsteps={ID_PASS_PHYSICS_CONFIG.maxCcdSubsteps}
           updateLoop="follow"
-          paused={!isVisible || isHidden}
+          paused={!isVisible || isHidden || still}
         >
           <UnderwaterTankContent
             themeMode={themeMode}
@@ -1023,6 +1120,7 @@ export default function IdPassCanvas({
             simHandleRef={simHandleRef}
             activeSimRef={activeSimRef}
             wakeUntilRef={wakeUntilRef}
+            onFlip={onFlip}
             onTapPass={onTapPass}
             onWebGLFailure={onWebGLFailure}
           />

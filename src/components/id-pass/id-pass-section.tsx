@@ -8,7 +8,7 @@ import {
   Smartphone,
   Sparkles,
   RotateCcw,
-  Move,
+  FlipHorizontal2,
 } from 'lucide-react';
 import { usePortfolioTheme } from '@/context/theme-context';
 import {
@@ -101,14 +101,32 @@ export function IdPassTankStage({
     };
   }, []);
 
+  const [rear, setRear] = useState(false);
+  const flip = () => {
+    if (seasonMode === 'frozen') return;
+    setRear(value => !value);
+    simHandleRef.current?.flip();
+  };
+  const reset = () => {
+    setRear(false);
+    simHandleRef.current?.resetPose();
+    onSeasonChange('underwater', 0, 'Pass reset.');
+  };
+
+  useEffect(() => {
+    if (crackLevel !== ID_PASS_PHYSICS_CONFIG.maxCrackLevel) return;
+    const timer = window.setTimeout(() => {
+      onSeasonChange('underwater', 0, 'Ice cracked open.');
+      if (!reducedMotion) simHandleRef.current?.applyImpulse({ x: 0.6, y: 0.5, z: 0.4 });
+    }, 550);
+    return () => window.clearTimeout(timer);
+  }, [crackLevel, onSeasonChange, reducedMotion]);
+
   const incrementFreezeCrack = useCallback(
     (strength = 1) => {
       if (strength < 0.22) return;
       const next = crackLevel + 1;
-      if (next >= ID_PASS_PHYSICS_CONFIG.maxCrackLevel) {
-        onSeasonChange('underwater', 0, 'Ice cracked open — underwater mode restored.');
-        simHandleRef.current?.applyImpulse({ x: 0.6, y: 0.5, z: 0.4 }, 3400);
-      } else {
+      if (next <= ID_PASS_PHYSICS_CONFIG.maxCrackLevel) {
         onSeasonChange(
           'frozen',
           next,
@@ -197,7 +215,7 @@ export function IdPassTankStage({
       handleToggleFreeze();
     } else if (e.key === 'Home') {
       e.preventDefault();
-      simHandleRef.current?.resetPose();
+      reset();
     }
   };
 
@@ -232,25 +250,25 @@ export function IdPassTankStage({
       <div
         tabIndex={0}
         role="application"
-        aria-label="Interactive lanyard credit card ID pass physics tank. Drag with mouse or touch, use arrow keys to swing pass, S to shake, F to toggle seasonal freeze, or Home to reset."
+        aria-label="Interactive lanyard credit card ID pass physics tank. Double-click to flip. Drag with mouse or touch, use arrow keys to swing pass, S to shake, F to toggle seasonal freeze, or Home to reset."
         onKeyDown={handleStageKeyDown}
         className="relative h-[390px] sm:h-[450px] w-full overflow-hidden rounded-[22px] border border-hairline bg-[#071824] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         style={{ touchAction: 'pan-y' }}
       >
         {!nearViewport ? (
-          <IdPassStaticFallback mode={seasonMode} crackLevel={crackLevel} reason="loading" />
-        ) : !showInteractiveWebGL ? (
-          <IdPassStaticFallback
+          <IdPassStaticFallback rear={rear} onFlip={flip} mode={seasonMode} crackLevel={crackLevel} reason="loading" />
+        ) : !showInteractiveWebGL || reducedMotion ? (
+          <IdPassStaticFallback rear={rear} onFlip={flip}
             mode={seasonMode}
             crackLevel={crackLevel}
-            reason="webgl-unavailable"
+            reason={reducedMotion ? "reduced-motion" : "webgl-unavailable"}
             onTapPass={handleTapPass}
           />
         ) : (
           <WebGLErrorBoundary
             onError={() => setWebglFailed(true)}
             fallback={
-              <IdPassStaticFallback
+              <IdPassStaticFallback rear={rear} onFlip={flip}
                 mode={seasonMode}
                 crackLevel={crackLevel}
                 reason="webgl-unavailable"
@@ -260,7 +278,7 @@ export function IdPassTankStage({
           >
             <Suspense
               fallback={
-                <IdPassStaticFallback
+                <IdPassStaticFallback rear={rear} onFlip={flip}
                   mode={seasonMode}
                   crackLevel={crackLevel}
                   reason="loading"
@@ -268,6 +286,7 @@ export function IdPassTankStage({
               }
             >
               <LazyIdPassCanvas
+                onFlip={flip}
                 themeMode={themeMode}
                 seasonMode={seasonMode}
                 crackLevel={crackLevel}
@@ -284,10 +303,7 @@ export function IdPassTankStage({
 
         {/* Top HUD chips */}
         <div className="pointer-events-none absolute left-3 top-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/50 backdrop-blur-md px-3 py-1 font-mono text-[10px] text-slate-100">
-            <Move className="h-3 w-3 text-teal-300" />
-            <span>Drag Pass • Shake Window / Phone • Arrows</span>
-          </span>
+
 
           {seasonMode === 'frozen' && (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-300/40 bg-sky-950/75 backdrop-blur-md px-3 py-1 font-mono text-[10px] text-sky-100">
@@ -301,8 +317,8 @@ export function IdPassTankStage({
       </div>
 
       {/* Compact Control Toolbar */}
-      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2">
+        <div className="contents">
           <button
             type="button"
             onClick={handleShakeButton}
@@ -310,6 +326,11 @@ export function IdPassTankStage({
           >
             <Sparkles className="h-3.5 w-3.5" />
             <span>{seasonMode === 'frozen' ? 'Tap / Crack Ice' : 'Shake / Jostle'}</span>
+          </button>
+
+          <button type="button" onClick={flip} aria-pressed={rear} disabled={seasonMode === 'frozen'}
+            className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface px-3 py-2 text-xs text-ink hover:border-brand disabled:opacity-50">
+            <FlipHorizontal2 className="h-3.5 w-3.5 text-brand" /> Flip
           </button>
 
           <button
@@ -345,7 +366,7 @@ export function IdPassTankStage({
 
         <button
           type="button"
-          onClick={() => simHandleRef.current?.resetPose()}
+          onClick={reset}
           aria-label="Reset hanging pass position"
           className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface px-3 py-2 font-mono text-[11px] text-ink-secondary transition-colors hover:border-brand/50 hover:text-ink"
         >

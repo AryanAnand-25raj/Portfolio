@@ -1,4 +1,8 @@
 import type { Metadata, Viewport } from 'next';
+import '@fontsource-variable/geist/index.css';
+import '@fontsource-variable/geist-mono/index.css';
+import '@fontsource/instrument-serif/latin-400.css';
+import '@fontsource/instrument-serif/latin-400-italic.css';
 import './globals.css';
 import { ThemeProvider } from '@/context/theme-context';
 import { MotionProvider } from '@/components/providers/motion-provider';

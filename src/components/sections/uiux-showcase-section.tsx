@@ -38,23 +38,6 @@ export const CASE_STUDIES: CaseStudy[] = [
     bentoHighlights: ['Multi-currency dashboard', 'Instant transfer', 'Progressive disclosure'],
   },
   {
-    id: 'synthtrace',
-    name: 'SynthTrace',
-    niche: 'AI Developer Tool',
-    badge: 'Dark Obsidian',
-    badgeColor: 'border-cyan-500/30 text-cyan-400 bg-cyan-500/10',
-    tagline: 'Real-Time Edge Telemetry',
-    description: 'AI developer tool for distributed tracing.',
-    surface: 'Deep Carbon (#09090B)',
-    accent: 'Electric Cyan (#06B6D4)',
-    typography: 'Inter Display',
-    heroMetrics: [
-      { label: 'Global p99', value: '11.4ms', change: '-38% latency' },
-      { label: 'Trace Ingestion', value: '1.2M/sec', change: 'High throughput' },
-    ],
-    bentoHighlights: ['Trace visualizer', 'Code terminal', 'Node graph'],
-  },
-  {
     id: 'aura',
     name: 'Aura Biometrics',
     niche: 'Health & Wellness',

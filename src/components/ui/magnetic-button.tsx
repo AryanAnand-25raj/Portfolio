@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef } from 'react';
-import { motion, useMotionValue, useSpring } from 'framer-motion';
+import { motion, useReducedMotion, useMotionValue, useSpring } from 'framer-motion';
 
 interface MagneticButtonProps {
   children: React.ReactNode;
@@ -18,6 +18,7 @@ export function MagneticWrapper({
   className = '',
   strength = 0.22,
 }: MagneticButtonProps) {
+  const reduced = useReducedMotion();
   const ref = useRef<HTMLDivElement | null>(null);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -26,12 +27,13 @@ export function MagneticWrapper({
   const springY = useSpring(y, { stiffness: 320, damping: 24, mass: 0.4 });
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === 'touch' || !ref.current) return;
+    if (reduced || e.pointerType !== 'mouse' || !window.matchMedia('(hover:hover) and (pointer:fine)').matches || !ref.current) return;
     const rect = ref.current.getBoundingClientRect();
     const offsetX = (e.clientX - (rect.left + rect.width / 2)) * strength;
     const offsetY = (e.clientY - (rect.top + rect.height / 2)) * strength;
-    x.set(offsetX);
-    y.set(offsetY);
+    const limit = Math.max(1, Math.hypot(offsetX, offsetY) / 6);
+    x.set(offsetX / limit);
+    y.set(offsetY / limit);
   };
 
   const handlePointerLeave = () => {
@@ -44,7 +46,7 @@ export function MagneticWrapper({
       ref={ref}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      style={{ x: springX, y: springY }}
+      style={reduced ? {} : { x: springX, y: springY }}
       className={`inline-block ${className}`}
     >
       {children}

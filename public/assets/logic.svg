@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 440" font-family="monospace" font-size="24" fill="#183a34">
+<rect width="600" height="440" rx="32" fill="#244c44"/>
+<text x="40" y="54" fill="#ffffeb">Binary search</text><circle cx="540" cy="45" r="9" fill="#dfcaf7"/>
+<path d="M300 120L170 225L100 335M170 225L235 335M300 120L430 225L365 335M430 225L500 335" stroke="#abc9b7" fill="none" stroke-width="4"/><circle cx="300" cy="120" r="35" fill="#f9f9de"/><text x="300" y="128" text-anchor="middle">8</text><circle cx="170" cy="225" r="35" fill="#f9f9de"/><text x="170" y="233" text-anchor="middle">4</text><circle cx="430" cy="225" r="35" fill="#f9f9de"/><text x="430" y="233" text-anchor="middle">12</text><circle cx="100" cy="335" r="35" fill="#f9f9de"/><text x="100" y="343" text-anchor="middle">2</text><circle cx="235" cy="335" r="35" fill="#ffa67f"/><text x="235" y="343" text-anchor="middle">6</text><circle cx="365" cy="335" r="35" fill="#f9f9de"/><text x="365" y="343" text-anchor="middle">10</text><circle cx="500" cy="335" r="35" fill="#f9f9de"/><text x="500" y="343" text-anchor="middle">14</text>
+</svg>
