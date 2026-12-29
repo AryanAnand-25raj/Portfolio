@@ -10,6 +10,8 @@ interface IdPassStaticFallbackProps {
   mode: PassSeasonMode;
   crackLevel: number;
   reason?: 'loading' | 'webgl-unavailable' | 'reduced-motion';
+  rear?: boolean;
+  onFlip?: () => void;
   onTapPass?: () => void;
 }
 
@@ -21,7 +23,7 @@ export function IdPassStaticFallback({
   mode,
   crackLevel,
   reason = 'loading',
-  onTapPass,
+  rear, onFlip, onTapPass,
 }: IdPassStaticFallbackProps) {
   const { mode: themeMode } = usePortfolioTheme();
   const isFrozen = mode === 'frozen';
@@ -30,6 +32,7 @@ export function IdPassStaticFallback({
     <div
       aria-hidden="true"
       onClick={onTapPass}
+      onDoubleClick={onFlip}
       className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-[22px] border border-hairline bg-gradient-to-b from-[#071824] via-[#0a2334] to-[#06121b] p-5 text-slate-100 select-none"
     >
       {/* Subtle underwater light cone */}
@@ -56,7 +59,11 @@ export function IdPassStaticFallback({
           className="pointer-events-none absolute inset-0 opacity-20 bg-[repeating-linear-gradient(125deg,rgba(128,128,128,0.06)_0px,rgba(128,128,128,0.06)_1px,transparent_1px,transparent_4px)]"
         />
 
-        <div className="relative z-10 flex h-full flex-col justify-between">
+        {rear ? <div className="pt-2 text-ink">
+          <div className="-mx-5 h-10 bg-zinc-950" />
+          <p className="mt-5 bg-white/70 p-2 text-right font-mono text-xs text-zinc-900">{PORTFOLIO_DATA.personal.card.cardNumber}</p>
+          <p className="mt-3 font-mono text-xs">AA // PORTFOLIO</p>
+        </div> : <div className="relative z-10 flex h-full flex-col justify-between">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2.5">
               <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-hairline bg-canvas font-mono text-xs font-bold text-brand">
@@ -114,7 +121,7 @@ export function IdPassStaticFallback({
               Developer Pass
             </span>
           </div>
-        </div>
+        </div>}
 
         {/* SVG ice frost & cracks layer when frozen */}
         {isFrozen && (
@@ -156,12 +163,13 @@ export function IdPassStaticFallback({
                 strokeWidth="2.2"
               />
             )}
+            {crackLevel >= 4 && <path d="M148 156L194 122L166 112L190 48" fill="none" stroke="white" strokeWidth="2"/>}
           </svg>
         )}
       </div>
 
       {/* Subtle status pill */}
-      <p className="relative z-10 mt-4 rounded-full border border-white/15 bg-black/45 px-3 py-1 font-mono text-[10px] text-slate-300 backdrop-blur-sm">
+      <p className="sr-only relative z-10 mt-4 rounded-full border border-white/15 bg-black/45 px-3 py-1 font-mono text-[10px] text-slate-300 backdrop-blur-sm">
         {reason === 'loading' && 'Loading interactive 3D pass…'}
         {reason === 'webgl-unavailable' &&
           (isFrozen

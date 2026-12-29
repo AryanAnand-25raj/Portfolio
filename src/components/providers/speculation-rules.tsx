@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 
 /**
  * Injects progressive Speculation Rules (`prefetch`) for instant multi-page
- * navigation to `/synthtrace` and `/`. Unsupported browsers ignore `<script type="speculationrules">`.
+ * navigation to `/`. Unsupported browsers ignore `<script type="speculationrules">`.
  */
 export function SpeculationRules() {
   useEffect(() => {
@@ -25,7 +25,7 @@ export function SpeculationRules() {
     script.textContent = JSON.stringify({
       prefetch: [
         {
-          urls: ['/synthtrace', '/'],
+          urls: ['/'],
           eagerness: 'moderate',
         },
       ],

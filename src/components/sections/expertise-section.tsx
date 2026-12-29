@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   Code2,
   Layers,
@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import { PORTFOLIO_DATA } from '@/data/portfolio-data';
 import { cn } from '@/lib/utils';
-import { WordMaskReveal, MaskedLineReveal } from '@/components/ui/wispr-motion';
 import { SPRING_NAV, VIEWPORT_CONFIG } from '@/lib/animations';
 
 const TECH_ICONS: Record<string, React.ElementType> = {
@@ -37,6 +36,7 @@ const DOMAIN_ICONS = {
 };
 
 export function ExpertiseSection() {
+  const reduced = useReducedMotion();
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
 
   const categories = PORTFOLIO_DATA.techCategories;
@@ -47,25 +47,16 @@ export function ExpertiseSection() {
 
   return (
     <section id="stack" className="py-24 px-4 max-w-6xl mx-auto scroll-mt-24">
-      <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
+      <div className="flex flex-col items-start mb-6 gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand/10 px-3.5 py-1 font-mono text-xs text-brand mb-4">
-            <Code2 className="w-3.5 h-3.5" />
-            <span>02 // TECHNOLOGY ECOSYSTEM</span>
-          </div>
           <h2 className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-ink">
-            <WordMaskReveal
-              segments={[
-                { text: 'Tech Stack &' },
-                { text: 'Development Areas', accent: true },
-              ]}
-            />
+            Technical <em className="text-brand">skills</em>
           </h2>
-          <MaskedLineReveal delay={0.08}>
+
             <p className="text-ink-secondary text-sm sm:text-base max-w-xl mt-2">
-              Languages, frameworks, data science libraries, and Linux cloud tools I work with across projects and coursework.
+              I use these tools in coursework, side projects and deployment practice.
             </p>
-          </MaskedLineReveal>
+
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl border border-hairline bg-surface shadow-surface-sm">
@@ -90,27 +81,10 @@ export function ExpertiseSection() {
                     className="absolute inset-0 rounded-xl bg-brand shadow-brand-glow"
                   />
                 )}
-                <span className="relative z-10">{cat}</span>
+                <span className="relative z-10">{({ Programming:'Languages', Database:'Databases', Cloud:'Cloud & DevOps', Tools:'Developer Tools' } as Record<string,string>)[cat] ?? cat}</span>
               </button>
             );
           })}
-        </div>
-      </div>
-
-      {/* Infinite Horizontal Tech Stack Marquee */}
-      <div className="mb-10 overflow-hidden rounded-2xl border border-hairline bg-surface/70 py-3 [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
-        <div className="animate-marquee gap-4 px-4">
-          {[...categories.flatMap((c) => c.items), ...categories.flatMap((c) => c.items)].map(
-            (tech, i) => (
-              <span
-                key={`${tech}-${i}`}
-                className="inline-flex shrink-0 items-center gap-2 rounded-full border border-hairline bg-surface-alt px-3.5 py-1 font-mono text-xs text-ink-secondary"
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-brand" />
-                {tech}
-              </span>
-            )
-          )}
         </div>
       </div>
 
@@ -120,12 +94,13 @@ export function ExpertiseSection() {
           return (
             <motion.div
               key={category.title}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.35, delay: idx * 0.04 }}
-              whileHover={{ y: -4 }}
-              className="group rounded-3xl border border-hairline bg-surface p-6 shadow-surface-sm transition-all duration-300 hover:border-brand/50 hover:shadow-surface-md"
+              layout={reduced ? false : 'position'}
+              initial={reduced ? false : { opacity: 0, y: 24, scale: .9 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              viewport={{ once: true, amount: .2 }}
+              transition={{ duration: 0.35, delay: idx * 0.05, layout: {duration:.35} }}
+              whileHover={reduced ? undefined : { y: -4, scale:1.02, transition:{duration:.25} }}
+              className="group border-t border-hairline py-6 px-2 transition-colors duration-300 hover:border-brand/50 hover:bg-surface/50"
             >
               <div className="flex items-start justify-between gap-3 mb-5">
                 <div className="flex items-center gap-3">
@@ -146,7 +121,7 @@ export function ExpertiseSection() {
                 {category.items.map((tech) => (
                   <span
                     key={tech}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-hairline bg-surface-alt px-3 py-1.5 font-mono text-xs text-ink transition-colors group-hover:border-brand/30"
+                    className="inline-flex items-center gap-1.5 pr-3 py-1 text-sm text-ink-secondary"
                   >
                     <span className="h-1.5 w-1.5 rounded-full bg-brand" />
                     {tech}
@@ -158,13 +133,13 @@ export function ExpertiseSection() {
         })}
       </div>
 
-      <div id="domains" className="mt-20 pt-16 border-t border-hairline scroll-mt-24">
-        <div className="mb-10">
+      <div id="domains" className="mt-8 pt-8 border-t border-hairline scroll-mt-24">
+        <div className="mb-5">
           <p className="font-mono text-xs uppercase tracking-[0.18em] text-brand">
             Technical Interests &amp; Focus Areas
           </p>
           <h3 className="mt-2 text-2xl sm:text-3xl font-bold tracking-[-0.03em] text-ink">
-            <WordMaskReveal segments={[{ text: 'Engineering Domains' }]} />
+            Engineering domains
           </h3>
         </div>
 
@@ -179,7 +154,7 @@ export function ExpertiseSection() {
                 viewport={VIEWPORT_CONFIG}
                 transition={{ duration: 0.4, delay: idx * 0.05 }}
                 whileHover={{ y: -4 }}
-                className="group flex flex-col justify-between rounded-3xl border border-hairline bg-surface p-6 shadow-surface-sm transition-all hover:border-brand/45 hover:shadow-surface-md"
+                className="group flex flex-col justify-between border-t border-hairline py-6 px-2 transition-colors hover:border-brand/45 hover:bg-surface/50"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-4">

@@ -7,6 +7,9 @@ const __dirname = path.dirname(__filename);
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   distDir: process.env.NEXT_DIST_DIR || '.next',
+  typescript: {
+    tsconfigPath: process.env.NEXT_DIST_DIR === '.next-verify' ? 'tsconfig.verify.json' : 'tsconfig.json',
+  },
   reactStrictMode: true,
   outputFileTracingRoot: __dirname,
   devIndicators: false,

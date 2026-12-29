@@ -1,6 +1,6 @@
 /* eslint-disable no-restricted-globals */
-const CACHE_NAME = 'aryan-portfolio-v1';
-const CORE_ASSETS = ['/', '/synthtrace', '/favicon.svg', '/manifest.webmanifest'];
+const CACHE_NAME = 'aryan-portfolio-v2';
+const CORE_ASSETS = ['/', '/favicon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -15,7 +15,7 @@ self.addEventListener('activate', (event) => {
       .keys()
       .then((keys) =>
         Promise.all(
-          keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+          keys.filter((key) => key.startsWith('aryan-portfolio-') && key !== CACHE_NAME).map((key) => caches.delete(key))
         )
       )
       .then(() => self.clients.claim())
@@ -29,7 +29,20 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Stale-while-revalidate strategy for same-origin pages and static assets
+  // Keep the HTML and React bundles on the same release. Use cached HTML offline only.
+  if (request.mode === 'navigate') {
+    event.respondWith(fetch(request).then(async (response) => {
+      if (response.ok && url.pathname === '/' && !url.search) {
+        const copy = response.clone();
+        await caches.open(CACHE_NAME).then(cache => cache.put('/', copy)).catch(() => {});
+      }
+      return response;
+    }).catch(async () => (await caches.match(request)) || Response.error()));
+    return;
+  }
+  if (!['style', 'script', 'image', 'font'].includes(request.destination)) return;
+
+  // Stale-while-revalidate for static assets only.
   event.respondWith(
     caches.match(request).then((cached) => {
       const networkFetch = fetch(request)
