@@ -9,7 +9,7 @@ const chapters = [
   ['Full stack','From pages to components','I’m learning how to share state between React components and organise routes with Next.js and TypeScript.'],
   ['Backend','Following a request','I build REST endpoints, check incoming fields and practise storing records in SQL and document databases.'],
   ['Cloud','Running on Linux','I’m exploring Docker on Linux, object storage with S3 and access permissions with AWS IAM.'],
-  ['Algorithms & ML','Finding patterns','I practise data structures in C++ and Java and use Python to explore datasets and train models.'],
+  ['Algorithms & ML','Finding patterns','I practise data structures in Java and JavaScript and use Python to explore datasets and train models.'],
 ];
 
 export function LearningJourney() {

@@ -1,243 +1,135 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { RefreshCw, GitBranch, ExternalLink, Star } from 'lucide-react';
-import {
-  resilientFetch,
-  sanitizeText,
-  isSafeExternalUrl,
-  yieldToMain,
-} from '@/lib/web-platform';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { RefreshCw, GitBranch, ExternalLink } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { resilientFetch, sanitizeText } from '@/lib/web-platform';
 import { PORTFOLIO_DATA } from '@/data/portfolio-data';
-
-interface GitHubRepo {
-  id: string | number;
-  name: string;
-  description: string | null;
-  html_url: string;
-  language: string | null;
-  stargazers_count: number;
-  updated_at: string;
-}
+import { type GitHubRepo, isOwnedRepo, nextRepoGroup, projectSnapshot, REPO_LIMIT } from '@/lib/repository-feed';
+import { FlowText } from '@/components/ui/flow-text';
+import { WordMaskReveal } from '@/components/ui/wispr-motion';
 
 interface GitHubApiResponse {
   source: 'live' | 'snapshot';
   repos: GitHubRepo[];
 }
 
-type FeedStatus = 'loading' | 'ready';
-
 const CACHE_KEY = 'aryan-portfolio-github-repos-v1';
+const GROUP_KEY = CACHE_KEY + '-visible';
 
-function buildStaticSnapshot(): GitHubRepo[] {
-  const ids = ['top-ev-car-repository', 'laundry-wallah', 'core-dsa'];
-  return PORTFOLIO_DATA.projects
-    .filter((p) => ids.includes(p.id) && p.githubUrl && isSafeExternalUrl(p.githubUrl))
-    .map((p) => ({
-      id: p.id,
-      name: p.githubUrl?.split('/').filter(Boolean).pop() || p.title,
-      description: p.description,
-      html_url: p.githubUrl as string,
-      language: p.tags[0] || 'Code',
-      stargazers_count: 0,
-      updated_at: '',
-    }));
+function readList(key: string, session = false): unknown[] {
+  try {
+    const storage = session ? sessionStorage : localStorage;
+    const data = JSON.parse(storage.getItem(key) || '[]');
+    if (Array.isArray(data)) return data;
+  } catch { /* Storage can be disabled or expired. */ }
+  return [];
+}
+
+function safePool(data: unknown[]): GitHubRepo[] {
+  return data.filter((repo): repo is GitHubRepo =>
+    !!repo && typeof repo === 'object' && 'html_url' in repo && isOwnedRepo(repo.html_url)
+    && 'name' in repo && typeof repo.name === 'string'
+  ).slice(0, REPO_LIMIT).map(repo => ({
+    ...repo,
+    name: sanitizeText(repo.name, 80),
+    description: typeof repo.description === 'string' && repo.description
+      ? sanitizeText(repo.description, 160) : 'Public GitHub repository',
+    language: typeof repo.language === 'string' ? sanitizeText(repo.language, 32) : 'Code',
+    updated_at: typeof repo.updated_at === 'string' ? repo.updated_at : '',
+  }));
 }
 
 export function GitHubActivityFeed() {
+  const [selected, setSelected] = useState(0);
   const [repos, setRepos] = useState<GitHubRepo[]>([]);
-  const [status, setStatus] = useState<FeedStatus>('loading');
+  const [loading, setLoading] = useState(true);
   const [sourceMode, setSourceMode] = useState<'live' | 'snapshot' | 'cached'>('live');
-  const abortControllerRef = useRef<AbortController | null>(null);
+  const previous = useRef<string[]>([]);
+  const request = useRef<AbortController | null>(null);
+  const reduced = useReducedMotion();
 
-  const loadRepositories = useCallback(async (forceRefresh = false) => {
-    abortControllerRef.current?.abort();
+  const loadRepositories = useCallback(async () => {
+    request.current?.abort();
     const controller = new AbortController();
-    abortControllerRef.current = controller;
+    request.current = controller;
+    setLoading(true);
 
-    if (!forceRefresh) {
-      setStatus('loading');
-    }
-
+    let pool: GitHubRepo[] = [];
+    let source: 'live' | 'snapshot' | 'cached' = 'snapshot';
     try {
-      const payload = await resilientFetch<GitHubApiResponse>(
-        '/api/github/repos',
-        {
-          timeoutMs: 6000,
-          retries: 1,
-          signal: controller.signal,
-        }
-      );
-
-      await yieldToMain();
-
-      const safeRepos = Array.isArray(payload?.repos)
-        ? payload.repos
-            .filter((repo) => repo && isSafeExternalUrl(repo.html_url))
-            .slice(0, 3)
-            .map((repo) => ({
-              ...repo,
-              name: sanitizeText(repo.name || 'repository', 80),
-              description: repo.description
-                ? sanitizeText(repo.description, 160)
-                : 'Public GitHub repository',
-              language: repo.language ? sanitizeText(repo.language, 32) : 'Code',
-            }))
-        : [];
-
-      if (!controller.signal.aborted) {
-        if (safeRepos.length > 0) {
-          setRepos(safeRepos);
-          setSourceMode(payload.source === 'live' ? 'live' : 'snapshot');
-          if (payload.source === 'live') {
-            try {
-              window.localStorage.setItem(CACHE_KEY, JSON.stringify(safeRepos));
-            } catch {
-              // Ignore storage quota errors
-            }
-          }
-        } else {
-          setRepos(buildStaticSnapshot());
-          setSourceMode('snapshot');
-        }
-        setStatus('ready');
-      }
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') return;
-      if (!controller.signal.aborted) {
-        try {
-          const cachedRaw = window.localStorage.getItem(CACHE_KEY);
-          if (cachedRaw) {
-            const parsed = JSON.parse(cachedRaw) as GitHubRepo[];
-            if (Array.isArray(parsed) && parsed.length > 0) {
-              setRepos(parsed);
-              setSourceMode('cached');
-              setStatus('ready');
-              return;
-            }
-          }
-        } catch {
-          // Ignore cache parse errors
-        }
-
-        setRepos(buildStaticSnapshot());
-        setSourceMode('snapshot');
-        setStatus('ready');
-      }
+      const payload = await resilientFetch<GitHubApiResponse>('/api/github/repos', {
+        timeoutMs: 6000, retries: 1, signal: controller.signal,
+      });
+      if (Array.isArray(payload?.repos)) pool = safePool(payload.repos);
+      if (pool.length && payload.source === 'live') source = 'live';
+    } catch {
+      pool = safePool(readList(CACHE_KEY));
+      if (pool.length) source = 'cached';
     }
+    if (controller.signal.aborted) return;
+
+    const last = previous.current.length ? previous.current : readList(GROUP_KEY, true).filter(isOwnedRepo);
+    const group = nextRepoGroup(pool.length ? pool : projectSnapshot(), last);
+    previous.current = group.map(repo => repo.html_url);
+    try {
+      sessionStorage.setItem(GROUP_KEY, JSON.stringify(previous.current));
+      if (source === 'live') localStorage.setItem(CACHE_KEY, JSON.stringify(pool));
+    } catch { /* In-memory rotation still works without storage. */ }
+    setRepos(group);
+    setSelected(0);
+    setSourceMode(source);
+    setLoading(false);
   }, []);
 
   useEffect(() => {
-    loadRepositories(false);
-
-    // Abort in-flight requests on pagehide to keep bfcache clean
-    const handlePageHide = () => {
-      abortControllerRef.current?.abort();
-    };
-    window.addEventListener('pagehide', handlePageHide);
-
-    return () => {
-      window.removeEventListener('pagehide', handlePageHide);
-      abortControllerRef.current?.abort();
-    };
+    loadRepositories();
+    return () => request.current?.abort();
   }, [loadRepositories]);
 
-  return (
-    <div className="mt-10 rounded-3xl border border-hairline bg-surface p-6 shadow-surface-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-brand/25 bg-brand/10 text-brand">
-            <GitBranch className="h-4 w-4" aria-hidden="true" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-sm font-bold text-ink">GitHub Repository Sync</h3>
-              {status === 'ready' && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-hairline bg-surface-alt px-2 py-0.5 font-mono text-[10px] text-ink-secondary">
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      sourceMode === 'live' ? 'bg-success' : 'bg-brand'
-                    }`}
-                  />
-                  {sourceMode === 'live'
-                    ? 'Live GitHub'
-                    : sourceMode === 'cached'
-                    ? 'Cached Sync'
-                    : 'Verified Repositories'}
-                </span>
-              )}
-            </div>
-            <p className="font-mono text-[11px] text-ink-secondary">
-              Recent public repositories from @{PORTFOLIO_DATA.personal.handle}
-            </p>
-          </div>
+  const current=repos[selected] ?? repos[0];
+  const state=loading?'Syncing…':sourceMode==='live'?'Live GitHub':sourceMode==='cached'?'Cached GitHub':'Project snapshot';
+  const profile=PORTFOLIO_DATA.personal;
+  return <section className="repo-sync" aria-label="GitHub Repository Sync">
+    <h3 className="font-serif"><WordMaskReveal segments={[{text:'GitHub'}]}/>{' '}
+      <em><WordMaskReveal segments={[{text:'Repository Sync'}]} baseDelay={.08}/></em></h3>
+    <p>Recent public repositories from <a className="underline underline-offset-4" href={profile.socials.github}>@{profile.handle}</a></p>
+    <motion.div className="repo-stage" initial={reduced ? false : {opacity: 0, y: 26}}
+      whileInView={{opacity: 1, y: 0}} viewport={{once:true, amount:.1}}
+      transition={{duration:.7, ease:[.22,1,.36,1]}}>
+      <div className="repo-selector">
+        <div className="flex items-center justify-between gap-3 mb-4">
+          <span role="status" className="flex gap-2 items-center"><GitBranch size={18}/>{state}</span>
+          <button type="button" onClick={loadRepositories} disabled={loading}
+            aria-label="Refresh GitHub repository feed" className="p-2 rounded-full border border-white/40">
+            <motion.span className="block" key={repos[0]?.html_url} initial={reduced ? false : {rotate:-360}}
+              animate={{rotate:0}} transition={{duration:.6, ease:'easeOut'}}>
+              <RefreshCw size={16} className={loading?'motion-safe:animate-spin':''}/>
+            </motion.span>
+          </button>
         </div>
-
-        <button
-          type="button"
-          onClick={() => loadRepositories(true)}
-          disabled={status === 'loading'}
-          aria-label="Refresh GitHub repository feed"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-hairline bg-surface-alt px-3 py-1.5 font-mono text-[11px] text-ink-secondary transition-colors hover:border-brand/50 hover:text-ink disabled:opacity-60"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${status === 'loading' ? 'animate-spin' : ''}`} />
-          <span>{status === 'loading' ? 'Syncing...' : 'Refresh'}</span>
-        </button>
+        <div key={repos[0]?.html_url}>
+          {repos.map((repo,i)=><button key={repo.html_url} className="repo-pick" aria-pressed={selected===i}
+            onClick={()=>setSelected(i)}>
+            {selected===i && <motion.span aria-hidden="true" layoutId="active-repository"
+              transition={{duration:reduced ? 0 : .32, ease:[.22,1,.36,1]}}/>}
+            {repo.name}
+          </button>)}
+        </div>
       </div>
-
-      <div aria-live="polite">
-        {status === 'loading' && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4" aria-label="Loading repositories">
-            {[0, 1, 2].map((skeleton) => (
-              <div
-                key={skeleton}
-                className="rounded-2xl border border-hairline bg-surface-alt p-4 animate-pulse space-y-2.5"
-              >
-                <div className="h-4 w-2/3 rounded bg-hairline/80" />
-                <div className="h-3 w-full rounded bg-hairline/60" />
-                <div className="h-3 w-1/2 rounded bg-hairline/60" />
-              </div>
-            ))}
-          </div>
-        )}
-
-        {status === 'ready' && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {repos.map((repo) => (
-              <a
-                key={repo.id}
-                href={repo.html_url}
-                target="_blank"
-                rel="noreferrer"
-                className="group flex flex-col justify-between rounded-2xl border border-hairline bg-surface-alt p-4 transition-all hover:border-brand/45 hover:-translate-y-0.5"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate font-mono text-xs font-semibold text-ink group-hover:text-brand transition-colors">
-                      {repo.name}
-                    </span>
-                    <ExternalLink className="h-3.5 w-3.5 shrink-0 text-ink-muted group-hover:text-brand" />
-                  </div>
-                  <p className="mt-2 line-clamp-2 text-xs text-ink-secondary leading-relaxed">
-                    {repo.description}
-                  </p>
-                </div>
-                <div className="mt-3 pt-2.5 border-t border-hairline flex items-center justify-between font-mono text-[10px] text-ink-muted">
-                  <span>{repo.language || 'Code'}</span>
-                  {repo.updated_at ? (
-                    <span>Updated {new Date(repo.updated_at).toLocaleDateString()}</span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1">
-                      <Star className="h-3 w-3" />
-                      Public Repo
-                    </span>
-                  )}
-                </div>
-              </a>
-            ))}
-          </div>
-        )}
+      <div className="repo-window" aria-live="polite">
+        {current && <div key={current.html_url} className="repo-content">
+          <p className="text-sm">{current.language||'Code'}{current.updated_at && ' · Updated '+new Date(current.updated_at).toLocaleDateString()}</p>
+          <h4 className="font-serif">{current.name}</h4>
+          <p className="text-sm line-clamp-3">{current.description}</p>
+          <a href={current.html_url} target="_blank" rel="noreferrer">View repository <ExternalLink size={16}/></a>
+        </div>}
+        <svg viewBox="0 0 740 112" aria-hidden="true" className="repo-wave" fill="currentColor" fontSize="17" fontWeight="500">
+          <path id="repo-wave-path" fill="none" d="M-14 81C154 75 198 13 369 33S602 109 767 70"/>
+          {repos.length > 0 && <FlowText href="#repo-wave-path" speed={-44}
+            label={repos.map(repo => repo.name).join('  ·  ')}/>}
+        </svg>
       </div>
-    </div>
-  );
+    </motion.div>
+  </section>;
 }

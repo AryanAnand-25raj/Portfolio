@@ -1,43 +1,9 @@
 import { NextResponse } from 'next/server';
 import { PORTFOLIO_DATA } from '@/data/portfolio-data';
-import { isSafeExternalUrl, sanitizeText } from '@/lib/sanitize';
+import { sanitizeText } from '@/lib/sanitize';
+import { type GitHubRepo, isOwnedRepo, projectSnapshot, REPO_LIMIT } from '@/lib/repository-feed';
 
-export interface SyncedRepoItem {
-  id: string | number;
-  name: string;
-  description: string;
-  html_url: string;
-  language: string;
-  stargazers_count: number;
-  updated_at: string;
-}
-
-const GITHUB_USERNAME = PORTFOLIO_DATA.personal.handle || 'AryanAnand-25raj';
-
-// Verified fallback snapshots derived directly from PORTFOLIO_DATA.projects
-function getVerifiedFallbackRepos(): SyncedRepoItem[] {
-  const repoIds = [
-    'top-ev-car-repository',
-    'laundry-wallah',
-    'core-dsa',
-  ];
-
-  return PORTFOLIO_DATA.projects
-    .filter((p) => repoIds.includes(p.id) && p.githubUrl)
-    .map((p) => {
-      const repoName =
-        p.githubUrl?.split('/').filter(Boolean).pop() || p.title;
-      return {
-        id: p.id,
-        name: repoName,
-        description: p.description,
-        html_url: p.githubUrl as string,
-        language: p.tags[0] || 'Code',
-        stargazers_count: 0,
-        updated_at: '',
-      };
-    });
-}
+const GITHUB_USERNAME = PORTFOLIO_DATA.personal.handle;
 
 export async function GET() {
   const controller = new AbortController();
@@ -55,7 +21,7 @@ export async function GET() {
     const res = await fetch(
       `https://api.github.com/users/${encodeURIComponent(
         GITHUB_USERNAME
-      )}/repos?sort=updated&per_page=6&type=owner`,
+      )}/repos?sort=updated&per_page=${REPO_LIMIT}&type=owner`,
       {
         headers,
         signal: controller.signal,
@@ -67,7 +33,7 @@ export async function GET() {
       return NextResponse.json(
         {
           source: 'snapshot',
-          repos: getVerifiedFallbackRepos(),
+          repos: projectSnapshot(),
         },
         { status: 200 }
       );
@@ -82,12 +48,12 @@ export async function GET() {
       stargazers_count?: number;
       updated_at?: string;
       fork?: boolean;
+      private?: boolean;
     }>;
 
-    const liveRepos: SyncedRepoItem[] = Array.isArray(raw)
+    const liveRepos: GitHubRepo[] = Array.isArray(raw)
       ? raw
-          .filter((r) => r && !r.fork && r.html_url && isSafeExternalUrl(r.html_url))
-          .slice(0, 3)
+          .filter((r) => r && !r.fork && !r.private && isOwnedRepo(r.html_url))
           .map((r, idx) => ({
             id: r.id ?? idx,
             name: sanitizeText(r.name || 'repository', 80),
@@ -105,7 +71,7 @@ export async function GET() {
       return NextResponse.json(
         {
           source: 'snapshot',
-          repos: getVerifiedFallbackRepos(),
+          repos: projectSnapshot(),
         },
         { status: 200 }
       );
@@ -122,7 +88,7 @@ export async function GET() {
     return NextResponse.json(
       {
         source: 'snapshot',
-        repos: getVerifiedFallbackRepos(),
+        repos: projectSnapshot(),
       },
       { status: 200 }
     );

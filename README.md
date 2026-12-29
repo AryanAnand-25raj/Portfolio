@@ -6,6 +6,15 @@ A modern, high-performance personal developer portfolio built with **Next.js 15 
 
 ---
 
+## Contact delivery
+
+The fingerprint panel posts to `/api/contact`. Set both server-only variables in `.env.local` for local use and in the deployment environment for production. Restart the server after changing them.
+
+- `RESEND_API_KEY` — a sending key from [Resend](https://resend.com/api-keys).
+- `CONTACT_FROM` — a sender address on a [verified domain](https://resend.com/domains).
+
+The server sends portfolio inquiries to `anandaryan406@gmail.com` from `PORTFOLIO_DATA.personal.email`. Each message has a branded HTML version, a plain-text alternative, and a category and reference in the subject. Replies go to the visitor. Without configuration, visitors can send a plain-text draft through their own email app. Provider acceptance does not guarantee inbox delivery.
+
 ## Key Features
 
 - **Interactive 3D Portfolio Card (`src/components/intro/digital-id-card.tsx`)**: Tactile entry pass with mouse-responsive 3D tilt, card-flip credentials view, light/dark mode switch, and one-click bypass into the main portfolio.
@@ -150,4 +159,4 @@ npm run start
 - **X (Twitter):** [x.com/Anand_Aryan25](https://x.com/Anand_Aryan25)
 - **Threads:** [threads.com/@anand_aryan_25](https://www.threads.com/@anand_aryan_25)
 - **Instagram:** [instagram.com/Anand_Aryan25](https://www.instagram.com/Anand_Aryan25)
-- **Email:** [Anandaryan406@gmail.com](mailto:Anandaryan406@gmail.com)
+- **Email:** [anandaryan406@gmail.com](mailto:anandaryan406@gmail.com)

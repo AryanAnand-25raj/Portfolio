@@ -8,6 +8,8 @@ import { Fingerprint, X, ArrowDown } from 'lucide-react';
 import { MagneticWrapper } from '@/components/ui/magnetic-button';
 import Image from 'next/image';
 import { IosNavbar } from '@/components/navbar/ios-navbar';
+import { Water } from '@/components/intro/water';
+import { Welcome } from '@/components/intro/welcome';
 import { WordMaskReveal } from '@/components/ui/wispr-motion';
 import { AboutSection } from '@/components/sections/about-section';
 import { ExpertiseSection } from '@/components/sections/expertise-section';
@@ -44,51 +46,76 @@ function ContactLauncher() {
   </>;
 }
 
-function EditorialHome() {
+function EditorialHome({fullWater}:{fullWater:boolean}) {
   const { personal } = PORTFOLIO_DATA;
   const reduced = useReducedMotion();
   const enter = (delay: number) => ({
     initial: reduced ? false as const : { opacity: 0, y: 12 },
-    animate: { opacity: 1, y: 0 },
+    whileInView: { opacity: 1, y: 0 },
+    viewport: { once: true },
     transition: { duration: .5, delay, ease: [.22, 1, .36, 1] as const },
   });
-  return <section className="portfolio-intro mx-auto grid max-w-6xl items-center px-6">
-    <div>
-      <motion.p {...enter(0)} className="flex items-center gap-3 text-sm font-medium text-brand">
-        <span className="font-serif text-3xl tracking-tighter">{personal.monogram}</span>
+  return <section className="portfolio-intro">
+    {!fullWater && <Water/>}
+    <div className="relative mx-auto max-w-xl px-5">
+      <motion.p {...enter(0)} className="hero-role">
+        <Image src="/favicon.svg" alt={personal.monogram} width={28} height={28}/>
         {personal.title}
       </motion.p>
-      <h1 className="my-6 font-serif text-[clamp(3.4rem,7vw,7rem)] leading-[.99] tracking-[-.035em]">
-        <WordMaskReveal trigger="mount" baseDelay={reduced ? 0 : .16} segments={[{text:"Hi, I’m"},{text:personal.name+'.',accent:true}]}/>
+      <h1 className="font-serif" aria-label={'Hi, I’m '+personal.name+'.'}>
+        <WordMaskReveal baseDelay={.1} segments={[{text:"Hi, I’m"}]}/>{' '}
+        <em className="block"><WordMaskReveal baseDelay={.23} segments={[{text:personal.name+'.'}]}/></em>
       </h1>
-      <motion.p {...enter(.32)} className="max-w-lg text-2xl tracking-tight md:text-3xl">{personal.headline}</motion.p>
-      <motion.p {...enter(.43)} className="my-6 max-w-lg leading-7 text-ink-secondary">{personal.introduction}</motion.p>
-      <motion.div {...enter(.54)} className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium">
-        <MagneticWrapper><a href="#selected" className="gap-2 rounded-full bg-brand px-5 py-3 text-brand-fg transition-colors hover:bg-brand-hover">Explore Projects <ArrowDown size={16}/></a></MagneticWrapper>
+      <motion.p {...enter(.34)} className="hero-lead">{personal.headline}</motion.p>
+      <motion.p {...enter(.44)} className="hero-description">{personal.introduction}</motion.p>
+      <motion.div {...enter(.54)}>
+        <MagneticWrapper><a href="#selected" className="hero-action bg-brand">Explore Projects <ArrowDown size={17}/></a></MagneticWrapper>
       </motion.div>
+      <motion.figure {...enter(.62)} className="hero-status">
+        <Image src={personal.avatarCutout} alt={personal.name} width={896} height={1096} sizes="50px" priority draggable={false}/>
+        <figcaption>{personal.status}</figcaption>
+      </motion.figure>
     </div>
-    <figure className="mx-auto w-full max-w-[460px]">
-      <Image src={personal.avatarCutout} alt={personal.name} width={896} height={1096} sizes="(min-width:1024px) 460px, (min-width:768px) 42vw, 90vw" priority draggable={false} className="h-auto w-full"/>
-      <figcaption className="flex items-center justify-center gap-2 pt-4 text-sm"><span className="size-2 rounded-full bg-brand"/>{personal.status}</figcaption>
-    </figure>
   </section>
 }
 
+const WATER_KEY = 'aryan-portfolio-full-water';
+
 export default function HomePage() {
+  const [open,setOpen] = useState(false);
+  const [fullWater,setFullWater] = useState(false);
+  useEffect(()=>{
+    try {setFullWater(localStorage.getItem(WATER_KEY)==='true');} catch { /* Private browsing */ }
+  },[]);
+  useEffect(()=>{
+    if (!open) return;
+    if (location.hash !== '#contact') document.getElementById('home')?.focus({preventScroll:true});
+    const target=document.getElementById(location.hash.slice(1));
+    if (target && location.hash !== '#contact') target.scrollIntoView({behavior:'instant'});
+  },[open]);
+  function toggleWater() {
+    setFullWater(!fullWater);
+    try {localStorage.setItem(WATER_KEY,String(!fullWater));} catch { /* Keep the session setting. */ }
+  }
+
   return <div className="editorial-home min-h-screen overflow-x-clip bg-canvas text-ink">
-    <a href="#home" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:bg-surface focus:p-4">Skip to content</a>
-    <IosNavbar/>
-    <main tabIndex={-1} id="home" className="pt-20">
-      <EditorialHome/>
-      <AboutSection/>
-      <ProjectDeck/>
-      <ProjectsSection/>
-      <RepositoryStory/>
-      <ExpertiseSection/>
-      <LearningJourney/>
-      <AchievementsSection/>
-    </main>
-    <ContactLauncher/>
-    <Footer/>
+    <Welcome open={open} enter={()=>setOpen(true)}/>
+    <div className="portfolio-pages" hidden={!open} data-water={fullWater?'full':'hero'}>
+      {fullWater && <Water fullPage/>}
+      <a href="#home" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:bg-surface focus:p-4">Skip to content</a>
+      {open && <IosNavbar fullWater={fullWater} toggleWater={toggleWater}/>}
+      <main tabIndex={-1} id="home" className="pt-20">
+        <EditorialHome fullWater={fullWater}/>
+        <AboutSection/>
+        <ProjectDeck/>
+        <ProjectsSection/>
+        <RepositoryStory/>
+        <ExpertiseSection/>
+        <LearningJourney/>
+        <AchievementsSection/>
+      </main>
+      {open && <ContactLauncher/>}
+      <Footer/>
+    </div>
   </div>
 }

@@ -1,5 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 440" font-family="monospace" font-size="24" fill="#183a34">
-<rect width="600" height="440" rx="32" fill="#244c44"/>
-<text x="40" y="54" fill="#ffffeb">Exploratory analysis</text><circle cx="540" cy="45" r="9" fill="#dfcaf7"/>
-<rect x="55" y="310" width="24" height="40" rx="9" fill="#b2d9c3"/><rect x="94" y="263.3411606076842" width="24" height="86.65883939231585" rx="9" fill="#b2d9c3"/><rect x="133" y="247.62810292697273" width="24" height="102.37189707302727" rx="9" fill="#b2d9c3"/><rect x="172" y="265.3551996776053" width="24" height="84.64480032239469" rx="9" fill="#b2d9c3"/><rect x="211" y="288.27209981231715" width="24" height="61.72790018768287" rx="9" fill="#b2d9c3"/><rect x="250" y="283.35697098652554" width="24" height="66.64302901347446" rx="9" fill="#b2d9c3"/><rect x="289" y="243.17661992795703" width="24" height="106.82338007204297" rx="9" fill="#b2d9c3"/><rect x="328" y="192.72053605124844" width="24" height="157.27946394875156" rx="9" fill="#b2d9c3"/><rect x="367" y="166.4256701350647" width="24" height="183.5743298649353" rx="9" fill="#b2d9c3"/><rect x="406" y="176.51526059032975" width="24" height="173.48473940967025" rx="9" fill="#b2d9c3"/><rect x="445" y="201.7608444355748" width="24" height="148.2391555644252" rx="9" fill="#b2d9c3"/><rect x="484" y="206.99960826202815" width="24" height="143.00039173797185" rx="9" fill="#b2d9c3"/><rect x="523" y="175.4629167200174" width="24" height="174.5370832799826" rx="9" fill="#b2d9c3"/><path d="M50 275 Q170 100 275 215 T550 102" stroke="#ff9d70" stroke-width="7" fill="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 510" font-family="Arial,sans-serif">
+<title>Exploratory analysis</title>
+<defs>
+  <linearGradient id="sky" x2="1" y2="1"><stop stop-color="#a8dfcc"/><stop offset="1" stop-color="#f3edd2"/></linearGradient>
+  <linearGradient id="fade" x2="0" y2="1"><stop stop-color="#a8dfcc"/><stop offset="1" stop-color="#a8dfcc" stop-opacity=".04"/></linearGradient>
+  <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="1" fill="#36564f" opacity=".26"/></pattern>
+</defs>
+<rect width="720" height="510" rx="32" fill="url(#sky)"/>
+<path d="M0 280Q200 90 365 292T720 210" stroke="#fff" stroke-width="178" opacity=".21" fill="none"/>
+<rect x="51" y="59" width="618" height="406" rx="24" fill="#254340" opacity=".18"/>
+<rect x="48" y="46" width="624" height="406" rx="24" fill="#162f2e"/>
+<g fill="#fffde9"><text x="83" y="88" font-size="15" letter-spacing="2" opacity=".74">01   /   DATA SCIENCE</text>
+<text x="82" y="133" font-family="Georgia,serif" font-size="35">Exploratory analysis</text></g>
+<circle cx="605" cy="86" r="7" fill="#a8dfcc"/><circle cx="630" cy="86" r="7" fill="#fffde9"/>
+<rect x="78" y="160" width="564" height="263" rx="16" fill="#fcfbee"/>
+<rect x="78" y="160" width="564" height="263" rx="16" fill="url(#dots)"/>
+
+<path d="M110 212H610M110 265H610M110 318H610M110 371H610" stroke="#cdd9ce"/>
+<path d="M112 359 C158 367 180 266 232 297 S320 330 365 261 S445 312 497 259 S566 262 607 200V371H112Z" fill="url(#fade)"/>
+<path d="M112 359 C158 367 180 266 232 297 S320 330 365 261 S445 312 497 259 S566 262 607 200" stroke="#226458" stroke-width="5" fill="none"/>
+<path d="M365 261V371" stroke="#36574b" stroke-dasharray="5 4"/>
+<circle cx="365" cy="261" r="9" fill="#f38359" stroke="white" stroke-width="3"/>
+<rect x="274" y="185" width="182" height="45" rx="12" fill="#23463f"/>
+<text x="365" y="214" text-anchor="middle" fill="#fffde9" font-size="18">Trend analysis</text>
+<g font-size="16" fill="#385b53"><text x="111" y="400">Observations</text><text x="506" y="400">Sample data</text></g>
 </svg>

@@ -10,6 +10,7 @@ import {
   GitCommit,
   Sun,
   Moon,
+  Waves,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { usePortfolioTheme } from '@/context/theme-context';
@@ -29,7 +30,7 @@ const NAV_SEGMENTS: NavSegment[] = [
   { id: 'journey', label: 'Journey', icon: GitCommit },
 ];
 
-export function IosNavbar() {
+export function IosNavbar({fullWater,toggleWater}:{fullWater:boolean;toggleWater:()=>void}) {
   const { mode, toggleMode } = usePortfolioTheme();
   const [activeSection, setActiveSection] = useState('home');
   const [scrolled, setScrolled] = useState(false);
@@ -51,13 +52,14 @@ export function IosNavbar() {
 
       if (isManualScrollRef.current) return;
 
-      if (window.innerHeight + scrollY >= document.documentElement.scrollHeight - 60) {
-        setActiveSection('journey');
+      // The welcome pass hides the main page until the visitor enters.
+      if (scrollY < 120) {
+        setActiveSection('home');
         return;
       }
 
-      if (scrollY < 120) {
-        setActiveSection('home');
+      if (window.innerHeight + scrollY >= document.documentElement.scrollHeight - 60) {
+        setActiveSection('journey');
         return;
       }
 
@@ -196,12 +198,19 @@ export function IosNavbar() {
 
     const element = document.getElementById(id);
     if (element) {
-      const headerOffset = 90;
+      const headerOffset = id==='selected' ? 0 : window.innerWidth<1024 ? 16 : 90;
       const elementPosition = element.getBoundingClientRect().top;
       const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
       window.scrollTo({ top: offsetPosition, behavior: scrollBehavior });
     }
   };
+
+  const waterButton = <button type="button" onClick={toggleWater}
+    aria-label="Water across the whole portfolio" aria-pressed={fullWater}
+    title={fullWater ? 'Use water on the home section only' : 'Apply water across the whole portfolio'}
+    className="water-switch pointer-events-auto">
+    <Waves size={17}/><span className="hidden lg:inline">Water</span>
+  </button>;
 
   return (
     <>
@@ -256,7 +265,8 @@ export function IosNavbar() {
           })}
         </nav>
 
-        <div className="justify-self-end flex justify-end">
+        <div className="justify-self-end flex justify-end gap-2">
+          {waterButton}
           <button
             type="button"
             onClick={toggleMode}
@@ -290,6 +300,7 @@ export function IosNavbar() {
             <Icon size={18} className="relative"/>
           </motion.button>
         ))}
+        {waterButton}
         <button type="button" onClick={toggleMode} aria-label={mode === 'dark' ? 'Use light mode' : 'Use dark mode'}>
           {mode === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}
         </button>

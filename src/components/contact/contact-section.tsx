@@ -12,7 +12,6 @@ import {
   Linkedin,
   Github,
   Instagram,
-  ExternalLink,
   Share2,
   Trash2,
   Clock,
@@ -24,21 +23,13 @@ import {
   copyTextSafe,
   shareContent,
   sanitizeText,
-  isSafeExternalUrl,
   supportsPopoverApi,
 } from '@/lib/web-platform';
 import { useToast } from '@/components/providers/toast-provider';
 
-const INQUIRY_TYPES = [
-  'Full-Stack Internship',
-  'Software Engineering Role',
-  'Applied ML Collaboration',
-  'Open Source / Hackathon',
-  'General Inquiry',
-];
+import { INQUIRY_TYPES, EMAIL_PATTERN, formatInquiry } from '@/lib/inquiries';
 
 const DRAFT_STORAGE_KEY = 'aryan-portfolio-contact-draft';
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 interface FieldTouched {
   name: boolean;
@@ -52,8 +43,9 @@ export function ContactSection() {
 
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [selectedInquiry, setSelectedInquiry] = useState(INQUIRY_TYPES[0]);
-  const [isOpeningMail, setIsOpeningMail] = useState(false);
-  const [mailOpened, setMailOpened] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [notice,setNotice]=useState<{text:string;link?:string} | null>(null);
+  const lastAttempt=useRef({payload:'',id:''});
   const [draftRestored, setDraftRestored] = useState(false);
   const [availabilityFallbackOpen, setAvailabilityFallbackOpen] = useState(false);
   const [touched, setTouched] = useState<FieldTouched>({
@@ -180,7 +172,7 @@ export function ContactSection() {
     setFormState({ name: '', email: '', message: '' });
     setTouched({ name: false, email: false, message: false });
     setDraftRestored(false);
-    setMailOpened(false);
+    setNotice(null);
     try {
       window.localStorage.removeItem(DRAFT_STORAGE_KEY);
     } catch {
@@ -189,39 +181,49 @@ export function ContactSection() {
     showToast('Saved contact draft cleared.', 'info');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setTouched({ name: true, email: true, message: true });
 
-    if (!isFormValid || isOpeningMail) {
+    if (!isFormValid || sending) {
       showToast('Please resolve highlighted fields before continuing.', 'warning');
       return;
     }
 
-    setIsOpeningMail(true);
-
-    const safeName = sanitizeText(formState.name.trim(), 120);
-    const safeEmail = sanitizeText(formState.email.trim(), 160);
-    const safeMessage = sanitizeText(formState.message.trim(), 2000);
-    const safeInquiry = sanitizeText(selectedInquiry, 80);
-
-    const subject = encodeURIComponent(
-      `[${safeInquiry}] Portfolio Contact from ${safeName}`
-    );
-    const body = encodeURIComponent(
-      `Name: ${safeName}\nEmail: ${safeEmail}\nInquiry Type: ${safeInquiry}\n\nMessage:\n${safeMessage}`
-    );
-
-    const mailtoUrl = `mailto:${PORTFOLIO_DATA.personal.email}?subject=${subject}&body=${body}`;
-    if (isSafeExternalUrl(mailtoUrl)) {
-      window.location.href = mailtoUrl;
+    const fields={name:formState.name.trim(),email:formState.email.trim(),message:formState.message.trim(),inquiry:selectedInquiry};
+    const payload=JSON.stringify(fields);
+    if(lastAttempt.current.payload!==payload){
+      lastAttempt.current={payload,id:crypto.randomUUID()};
     }
-
-    window.setTimeout(() => {
-      setIsOpeningMail(false);
-      setMailOpened(true);
-      showToast('Prefilled email draft opened in your mail client.', 'success');
-    }, 350);
+    const entry={...fields,id:lastAttempt.current.id};
+    const {subject,text}=formatInquiry(entry);
+    const link='mailto:'+PORTFOLIO_DATA.personal.email+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(text);
+    setSending(true);
+    setNotice(null);
+    try {
+      const response=await fetch('/api/contact',{
+        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(entry),
+        signal:AbortSignal.timeout(15000)
+      });
+      const result=await response.json();
+      if(response.ok && result.ok && result.reference){
+        lastAttempt.current={payload:'',id:''};
+        setFormState({name:'',email:'',message:''});
+        setTouched({name:false,email:false,message:false});
+        setDraftRestored(false);
+        setNotice({text:selectedInquiry+' accepted for delivery. Reference '+result.reference+'.'});
+      } else if(result.mode==='draft'){
+        setNotice({text:'Open your email app and press Send to finish sending to '+PORTFOLIO_DATA.personal.email+'.',link});
+      } else if(response.status===429){
+        setNotice({text:'Please retry in a minute or send from your email app.',link});
+      } else {
+        throw new Error('Unconfirmed submission');
+      }
+    } catch {
+      setNotice({text:'We couldn’t confirm sending. Your draft is saved. Retry or use your email app.',link});
+    } finally {
+      setSending(false);
+    }
   };
 
   const toggleAvailabilityPopover = () => {
@@ -361,7 +363,7 @@ export function ContactSection() {
                   Response Window (IST)
                 </p>
                 <p className="text-ink-secondary leading-relaxed">
-                  Your draft stays in this browser. When you’re ready, the form opens your email app.
+                  Your draft stays in this browser until you submit the form or clear it.
                 </p>
               </div>
             </div>
@@ -439,7 +441,7 @@ export function ContactSection() {
                     </span>
                     <button
                       type="button"
-                      onClick={handleClearDraft}
+                      disabled={sending} onClick={handleClearDraft}
                       className="inline-flex items-center gap-1 font-mono text-[10px] text-ink-muted hover:text-danger transition-colors"
                     >
                       <Trash2 className="h-3 w-3" />
@@ -454,7 +456,7 @@ export function ContactSection() {
                   <button
                     key={type}
                     type="button"
-                    onClick={() => setSelectedInquiry(type)}
+                    disabled={sending} aria-pressed={selectedInquiry===type} onClick={() => setSelectedInquiry(type)}
                     className={`px-3 py-1.5 rounded-xl font-mono text-xs transition-all ${
                       selectedInquiry === type
                         ? 'bg-brand text-brand-fg font-semibold shadow-brand-glow'
@@ -477,7 +479,7 @@ export function ContactSection() {
                     YOUR NAME
                   </label>
                   <input
-                    id="contact-name"
+                    id="contact-name" disabled={sending} maxLength={120}
                     type="text"
                     required
                     value={formState.name}
@@ -507,10 +509,10 @@ export function ContactSection() {
                     htmlFor="contact-email"
                     className="block font-mono text-[11px] text-ink-secondary mb-1.5"
                   >
-                    EMAIL ADDRESS
+                    YOUR EMAIL ADDRESS
                   </label>
                   <input
-                    id="contact-email"
+                    id="contact-email" disabled={sending} maxLength={160}
                     type="email"
                     required
                     value={formState.email}
@@ -549,7 +551,7 @@ export function ContactSection() {
                   </span>
                 </div>
                 <textarea
-                  id="contact-message"
+                  id="contact-message" disabled={sending} maxLength={2000}
                   required
                   rows={4}
                   value={formState.message}
@@ -577,38 +579,35 @@ export function ContactSection() {
               <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
                 <button
                   type="submit"
-                  disabled={isOpeningMail}
+                  disabled={sending}
                   className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-brand-fg shadow-brand-glow transition-all hover:bg-brand-hover disabled:opacity-60 active:scale-[0.98]"
                 >
-                  {isOpeningMail ? (
-                    <span>Opening email draft...</span>
+                  {sending ? (
+                    <span>Sending…</span>
                   ) : (
                     <>
-                      <span>Open Prefilled Email</span>
+                      <span>Send inquiry</span>
                       <Send className="w-4 h-4" />
                     </>
                   )}
                 </button>
 
-                <AnimatePresence>
-                  {mailOpened && (
-                    <motion.span
-                      initial={{ opacity: 0, x: -8 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className="inline-flex items-center gap-1.5 font-mono text-xs text-brand-highlight"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      Prefilled draft opened in your mail client
-                    </motion.span>
-                  )}
-                </AnimatePresence>
+
               </div>
             </form>
           </div>
         </div>
       </div>
+      <AnimatePresence>
+        {notice && <motion.div role="status" className="inquiry-notice"
+          initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} exit={{opacity:0}}>
+          <p>{notice.text}</p>
+          <div className="mt-3 flex justify-between gap-2">
+            {notice.link && <a href={notice.link} className="underline">Open preferred email</a>}
+            <button type="button" onClick={()=>setNotice(null)}>Dismiss</button>
+          </div>
+        </motion.div>}
+      </AnimatePresence>
       <div className="sheet-actions">
         <button type="button" onClick={handleSharePortfolio}><Share2 size={16}/> Share</button>
         <button type="button" onClick={()=>handleCopy(PORTFOLIO_DATA.personal.email,'email','Email')}>Copy email</button>

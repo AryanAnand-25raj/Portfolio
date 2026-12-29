@@ -12,10 +12,10 @@ export function RepositoryStory(){
   const [step,setStep]=useState(0);
   const stages=[
     ['Open the feed','The browser asks this portfolio for my public repositories.','GET /api/github/repos'],
-    ['Check GitHub','The server requests my six most recently updated repositories.',offline?'GitHub → unavailable':'GitHub → 200 OK'],
-    [offline?'Read a snapshot':'Filter results',offline?'The route picks saved projects that have a GitHub link.':'The route removes forks, checks URLs and keeps up to three results.',offline?'Read local portfolio data':'Check public repository links'],
+    ['Check GitHub','The server requests up to 30 of my most recently updated repositories.',offline?'GitHub → unavailable':'GitHub → 200 OK'],
+    [offline?'Read a snapshot':'Filter results',offline?'The route picks saved projects that have a GitHub link.':'The route checks ownership and excludes forks and private repositories.',offline?'Read local portfolio data':'Check public repository links'],
     ['Send the response','The API tells the interface where the results came from.',JSON.stringify({source:offline?'snapshot':'live',repos:[{name}]},null,2)],
-    ['Display the project','The feed shows a link to the repository. Try switching scenarios to compare the two paths.',name],
+    ['Display the project','The feed shows up to three repositories at a time. Refresh to see the next group.',name],
   ];
   return <section id="backend" className="mx-auto scroll-mt-20">
     <p className="eyebrow">Backend walkthrough · Simulation</p>

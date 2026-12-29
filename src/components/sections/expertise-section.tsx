@@ -36,7 +36,6 @@ const DOMAIN_ICONS = {
 };
 
 export function ExpertiseSection() {
-  const reduced = useReducedMotion();
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
 
   const categories = PORTFOLIO_DATA.techCategories;
@@ -66,6 +65,7 @@ export function ExpertiseSection() {
               <button
                 key={cat}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => setSelectedCategory(cat)}
                 className={cn(
                   'relative px-3 py-1.5 rounded-xl font-mono text-[11px] transition-colors',
@@ -88,104 +88,48 @@ export function ExpertiseSection() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {visibleCategories.map((category, idx) => {
-          const Icon = TECH_ICONS[category.title] || Code2;
-          return (
-            <motion.div
-              key={category.title}
-              layout={reduced ? false : 'position'}
-              initial={reduced ? false : { opacity: 0, y: 24, scale: .9 }}
-              whileInView={{ opacity: 1, y: 0, scale: 1 }}
-              viewport={{ once: true, amount: .2 }}
-              transition={{ duration: 0.35, delay: idx * 0.05, layout: {duration:.35} }}
-              whileHover={reduced ? undefined : { y: -4, scale:1.02, transition:{duration:.25} }}
-              className="group border-t border-hairline py-6 px-2 transition-colors duration-300 hover:border-brand/50 hover:bg-surface/50"
-            >
-              <div className="flex items-start justify-between gap-3 mb-5">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-brand/25 bg-brand/10 text-brand transition-transform duration-300 group-hover:scale-105">
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-bold text-ink">{category.title}</h3>
-                    <p className="font-mono text-[11px] text-ink-secondary">{category.description}</p>
-                  </div>
-                </div>
-                <span className="rounded-full border border-hairline bg-surface-alt px-2.5 py-0.5 font-mono text-[10px] text-ink-secondary">
-                  {category.items.length}
-                </span>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {category.items.map((tech) => (
-                  <span
-                    key={tech}
-                    className="inline-flex items-center gap-1.5 pr-3 py-1 text-sm text-ink-secondary"
-                  >
-                    <span className="h-1.5 w-1.5 rounded-full bg-brand" />
-                    {tech}
-                  </span>
-                ))}
-              </div>
-            </motion.div>
-          );
-        })}
+      <div className="discipline-grid">
+        {visibleCategories.map((category,i)=>(
+          <Discipline key={category.title} index={i} icon={TECH_ICONS[category.title] || Code2}
+            title={category.title} description={category.description} items={category.items}/>
+        ))}
       </div>
 
-      <div id="domains" className="mt-8 pt-8 border-t border-hairline scroll-mt-24">
-        <div className="mb-5">
-          <p className="font-mono text-xs uppercase tracking-[0.18em] text-brand">
-            Technical Interests &amp; Focus Areas
-          </p>
-          <h3 className="mt-2 text-2xl sm:text-3xl font-bold tracking-[-0.03em] text-ink">
-            Engineering domains
-          </h3>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {PORTFOLIO_DATA.domains.map((domain, idx) => {
-            const Icon = DOMAIN_ICONS[domain.icon];
-            return (
-              <motion.div
-                key={domain.title}
-                initial={{ opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={VIEWPORT_CONFIG}
-                transition={{ duration: 0.4, delay: idx * 0.05 }}
-                whileHover={{ y: -4 }}
-                className="group flex flex-col justify-between border-t border-hairline py-6 px-2 transition-colors hover:border-brand/45 hover:bg-surface/50"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-4">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-hairline bg-surface-alt text-brand transition-transform duration-300 group-hover:scale-105">
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <span className="rounded-full border border-brand/25 bg-brand/10 px-2.5 py-0.5 font-mono text-[10px] text-brand">
-                      {domain.focusTag}
-                    </span>
-                  </div>
-                  <h4 className="text-lg font-bold text-ink">{domain.title}</h4>
-                  <p className="mt-2 text-xs sm:text-sm leading-relaxed text-ink-secondary">
-                    {domain.description}
-                  </p>
-                </div>
-
-                <div className="mt-5 flex flex-wrap gap-1.5 pt-4 border-t border-hairline">
-                  {domain.technologies.map((t) => (
-                    <span
-                      key={t}
-                      className="rounded-md border border-hairline bg-surface-alt px-2 py-0.5 font-mono text-[10px] text-ink-secondary"
-                    >
-                      {t}
-                    </span>
-                  ))}
-                </div>
-              </motion.div>
-            );
-          })}
+      <div id="domains" className="mt-12 scroll-mt-24">
+        <p className="eyebrow">Technical Interests &amp; Focus Areas</p>
+        <h3 className="font-serif text-4xl md:text-5xl mt-2 mb-6">Engineering <em>domains</em></h3>
+        <div className="discipline-grid">
+          {PORTFOLIO_DATA.domains.map((domain,i)=>(
+            <Discipline key={domain.title} index={i} icon={DOMAIN_ICONS[domain.icon]}
+              title={domain.title} description={domain.description} items={domain.technologies} focus={domain.focusTag}/>
+          ))}
         </div>
       </div>
     </section>
   );
+}
+
+function Discipline({icon:Icon,title,description,items,index,focus}:{
+  icon:React.ElementType;title:string;description:string;items:string[];index:number;focus?:string;
+}){
+  const reduced=useReducedMotion();
+  const Heading=focus?'h4':'h3';
+  const words=title.split(' ');
+  return <motion.article
+    initial={reduced?false:{opacity:0,y:12}} whileInView={{opacity:1,y:0}}
+    viewport={VIEWPORT_CONFIG} transition={{duration:.38,delay:(index%3)*.055}}>
+    <Heading>
+      <Icon size={40} strokeWidth={1.45} aria-hidden="true"/>
+      <span><strong>{words[0]}</strong> {words.slice(1).join(' ')}</span>
+    </Heading>
+    <div className="code-note">
+      <span aria-hidden="true">&lt;{Heading}&gt;</span>
+      <div>
+        {focus && <small>{focus}</small>}
+        <p>{description}</p>
+        <p className="mt-3 text-brand">{items.join(' · ')}</p>
+      </div>
+      <span aria-hidden="true">&lt;/{Heading}&gt;</span>
+    </div>
+  </motion.article>;
 }
