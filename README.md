@@ -11,14 +11,16 @@ A modern, high-performance personal developer portfolio built with **Next.js 15 
 The fingerprint panel posts to `/api/contact`. Set both server-only variables in `.env.local` for local use and in the deployment environment for production. Restart the server after changing them.
 
 - `RESEND_API_KEY` — a sending key from [Resend](https://resend.com/api-keys).
-- `CONTACT_FROM` — a sender address on a [verified domain](https://resend.com/domains).
+- `CONTACT_FROM` — use `Aryan Anand Portfolio <onboarding@resend.dev>` to test with the Resend account email. For other recipients, use a sender on a [verified domain](https://resend.com/domains).
 
 The server sends portfolio inquiries to `anandaryan406@gmail.com` from `PORTFOLIO_DATA.personal.email`. Each message has a branded HTML version, a plain-text alternative, and a category and reference in the subject. Replies go to the visitor. Without configuration, visitors can send a plain-text draft through their own email app. Provider acceptance does not guarantee inbox delivery.
 
 ## Key Features
 
-- **Interactive 3D Portfolio Card (`src/components/intro/digital-id-card.tsx`)**: Tactile entry pass with mouse-responsive 3D tilt, card-flip credentials view, light/dark mode switch, and one-click bypass into the main portfolio.
-- **Interactive Floating & Shakeable Underwater Credit Card Pass (`src/components/intro/digital-id-card.tsx`, `src/components/id-pass/id-pass-section.tsx`)**: Replaces the static entry pass cleanly (while keeping the scrolled website untouched) with a lazy-loaded Rapier physics lanyard & rounded titanium credit card featuring pointer-capture dragging, desktop `screenX`/`screenY` shake + progressive `DeviceMotionEvent` (`requestPermission` over HTTPS), seasonal Freeze/Thaw cracks shader, bounded `[1, 1.5]` DPR, `frameloop="demand"`, `prefers-reduced-motion` support, and static CSS/SVG fallback. Inspiration reference: [Instagram Reel @DgsJZzqsIVx](https://www.instagram.com/reel/DgsJZzqsIVx/?utm_source=ig_web_copy_link&gwpx=MzRlODBiNWFlZA==&avpt=MzRlODBiNWFlZA==).
+- **Lake welcome** (`src/components/intro/welcome.tsx`) — Scroll through Intro, About, Skills and Journey, then visit the six contact rooms. Chapter buttons and room markers jump to a stop. Skip to portfolio is always available. Reduced motion makes navigation immediate.
+- **Landscape** (`src/components/intro/landscape.ts`) — A Three.js camera passes through the torii and approaches the house. A second camera renders reflections on the lake and floor. The [dawn and dusk artwork](docs/welcome-artwork.md) is composed at 3840 × 2160. The canvas scales with the display up to that resolution. Static posters keep the tour navigable during loading and on devices without WebGL 2.
+- **House** (`src/components/intro/residence.ts`) — Sliding screens reveal a samurai display and contact links. The address, location and social links come from `src/data/portfolio-data.ts`.
+- **Interactive water** (`src/components/intro/water.tsx`) — The Water control switches between the portfolio hero and the full page, saving the choice locally.
 - **Background-Free 3D Movable & Pop-Up Portrait (`src/components/ui/movable-3d-portrait.tsx`)**: Frameless transparent portrait cutout (`public/assets/profile-cutout.png`) featuring Z-depth parallax, cursor 3D tilt, pointer/touch drag movement, keyboard arrow nudging, and a click-to-open top-layer `<dialog>` 3D pop-up stage.
 - **Persistent Floating Navigation (`src/components/navbar/ios-navbar.tsx`)**: Always-visible top glass capsule navbar with scroll-progress hairline, active section tracking, smooth mobile drawer, and progressive **Navigation API** (`event.intercept()`) support with `hashchange`/`popstate` fallback.
 - **Dual-Mode Design Token System (`src/app/globals.css`, `tailwind.config.js`)**: Centralized RGB CSS custom properties supporting OS `prefers-color-scheme` detection, `localStorage` persistence, and **View Transitions API** (`document.startViewTransition()`) switching.
@@ -78,7 +80,7 @@ The server sends portfolio inquiries to `anandaryan406@gmail.com` from `PORTFOLI
 │   ├── components/
 │   │   ├── background/         # Theme-reactive interactive particle canvas
 │   │   ├── contact/            # Validated contact form, drafts & social profiles
-│   │   ├── intro/              # 3D interactive portfolio entry card
+│   │   ├── intro/              # Lake, torii, house and interactive water
 │   │   ├── navbar/             # Persistent floating glass navbar & mobile menu
 │   │   ├── projects/           # Filterable project gallery, <dialog> modal & GitHub sync
 │   │   ├── providers/          # MotionConfig, ToastProvider, SpeculationRules & SwRegister

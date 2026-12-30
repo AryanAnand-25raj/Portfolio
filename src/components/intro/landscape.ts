@@ -1,130 +1,305 @@
-// Draw the distant shore once. The water samples this same image for reflections.
-export function paintShore(ctx: CanvasRenderingContext2D, w: number, h: number, dark: boolean) {
-  let seed = 8192;
-  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  const sky = ctx.createLinearGradient(0,0,0,h);
-  sky.addColorStop(0, dark ? '#071521' : '#ade0dc');
-  sky.addColorStop(.64, dark ? '#284752' : '#f3efcf');
-  sky.addColorStop(1, dark ? '#cf8f77' : '#ffd3a7');
-  ctx.fillStyle = sky;
-  ctx.fillRect(0,0,w,h);
-  const disc = (x:number,y:number,r:number) => {
-    ctx.beginPath();
-    ctx.arc(x,y,r,0,Math.PI*2);
-    ctx.fill();
-  };
-  const narrow = w < 760;
-  const x = w*(narrow ? .86 : .795);
-  const y = h*(narrow ? .32 : .44);
-  const r = Math.min(w*.112,h*.154);
-  if (dark) {
-    for (let i=0; i<340; i++) {
-      ctx.fillStyle = 'rgba(255,248,214,'+random()*.7+')';
-      disc(random()*w,random()*h*.74,random()*.92);
-    }
-  }
-  const halo = ctx.createRadialGradient(x,y,r*.75,x,y,r*3.45);
-  halo.addColorStop(0,'#ff926b80');
-  halo.addColorStop(1,'#fc704800');
-  ctx.fillStyle = halo;
-  disc(x,y,r*3.45);
-  const sun = ctx.createLinearGradient(x,y-r,x,y+r);
-  sun.addColorStop(0,dark?'#ffb391':'#fc8459');
-  sun.addColorStop(1,'#ed5245');
-  ctx.fillStyle = sun;
-  disc(x,y,r);
-  for(let i=0; i<70; i++){
-    ctx.fillStyle = dark?'#ffd8bd0b':'#ffffed22';
-    ctx.fillRect(random()*w, h*(.32+random()*.51),random()*w*.3,random()*2);
-  }
+import {
+  LoadingManager, TextureLoader, HalfFloatType, PCFShadowMap, PMREMGenerator, Mesh, OrthographicCamera, PerspectiveCamera,
+  LinearMipmapLinearFilter, PlaneGeometry, Scene, ShaderMaterial, SRGBColorSpace, Texture, Vector2, Vector4,
+  WebGLRenderer, WebGLRenderTarget, type Material, type BufferGeometry
+} from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { cameraPath,ease,plate } from './camera-path';
+import { buildGate } from './gate';
+import { residence } from './residence';
+import { wildlife } from './birds';
 
-  // Fractal ridgelines with successively stronger contrast toward the viewer.
-  const colors = dark ? ['#59616b','#3d515b','#233d47','#112c34','#081c24'] :
-    ['#a4bcb0','#81a59d','#507e78','#2e605d','#153d42'];
-  const peaks:number[][] = [
-    [.45,.62,.54,.64,.48,.66,.59,.71,.61,.55,.39],
-    [.54,.52,.63,.76,.61,.81,.7,.76,.72,.64,.58],
-    [.62,.69,.73,.79,.82,.86,.8,.83,.76,.68,.56],
-    [.72,.81,.85,.89,.93,.94,.89,.88,.79,.82,.69],
-    [.85,.88,.92,.97,1.02,1.04,1.01,.97,.94,.88,.8],
-  ];
-  const pine = (cx:number,cy:number,size:number) => {
-    ctx.beginPath();
-    ctx.moveTo(cx,cy-size);
-    for(let j=1;j<=12;j++) {
-      ctx.lineTo(cx-j*size*(.01+random()*.012),cy-size+j*size/12);
-      ctx.lineTo(cx-j*size*.006,cy-size+j*size/12);
+const vertexShader='varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
+
+// Extract only bright emissive pixels. Mip levels give the light a tight core
+// and a softer, wider bloom without blurring the rest of the geometry.
+const brightShader=`
+  varying vec2 vUv;
+  uniform sampler2D viewMap;
+  void main(){
+    vec3 light=texture2D(viewMap,vUv).rgb;
+    float brightness=max(light.r,max(light.g,light.b));
+    gl_FragColor=vec4(min(light,vec3(3.))*smoothstep(.77,1.2,brightness),1.);
+  }
+`;
+
+const fragmentShader=`
+  varying vec2 vUv;
+  uniform sampler2D viewMap, mirrorMap, dawnMap, duskMap, bloomMap, oakMap, normalMap, roughMap;
+  uniform vec4 plate, eye;
+  uniform float shift, horizon, time, progress, night, aspect;
+  uniform vec2 pointer;
+  uniform float ripple, lens, valleyLod;
+  float hash(vec2 q) {
+    vec3 p = fract(vec3(q.xyx)*.1031);
+    p+=dot(p,p.yzx+33.33);
+    return fract((p.x+p.y)*p.z);
+  }
+  float noise(vec2 p) {
+    vec2 cell=floor(p),f=fract(p);
+    f=f*f*(3.-2.*f);
+    return mix(mix(hash(cell),hash(cell+vec2(1,0)),f.x),
+               mix(hash(cell+vec2(0,1)),hash(cell+1.),f.x),f.y);
+  }
+  vec3 shore(vec2 uv) {
+    vec2 st=vec2(plate.x+uv.x*plate.y,plate.z+(uv.y-horizon)*plate.w);
+    st.y=max(st.y,plate.z);
+    // Extend the low-contrast left edge on wide screens. Keep the disc round.
+    if(st.x<.32)st.x=.32*exp((st.x-.32)/.32);
+    // Adjacent fragments take different branches at the horizon. Use the
+    // projected texel size there instead of undefined cross-branch derivatives.
+    vec3 valley=mix(textureLod(dawnMap,st,valleyLod).rgb,textureLod(duskMap,st,valleyLod).rgb,night);
+    float haze=noise(vec2(st.x*6.+time*.058,st.y*46.+progress));
+    return valley+vec3(.044,.058,.073)*smoothstep(.45,.91,haze)*exp(-abs(st.y-.57)*7.);
+  }
+  vec3 lake(vec2 uv) {
+    float d=max(0.,horizon-uv.y);
+    vec2 q=vec2(uv.x*aspect,uv.y);
+    vec2 plane=q*vec2(23.,370.)/(1.+d*2.7);
+    float t=time*.59;
+    float s=noise(plane+vec2(t,t*.5))-.5;
+    s+=.55*(noise(plane*2.17-vec2(t*1.3,t))-.5);
+    s+=.21*sin(plane.y*4.+sin(q.x*94.+t)+t*3.);
+    float r=length((uv-pointer)*vec2(aspect,2.4));
+    s+=sin(118.*r-14.*ripple)*exp(-abs(r-ripple*.17)*29.-ripple*1.4);
+    vec2 delta=vec2(s*.012,s*.10)*(.026+d)*smoothstep(0.,.006,d);
+    vec2 reflected=vec2(uv.x,2.*horizon-uv.y)+delta;
+    vec4 mirror=texture2D(mirrorMap,vec2(uv.x,1.-uv.y)+delta);
+    vec3 c=mix(shore(reflected),mirror.rgb,mirror.a);
+    float fresnel=1.-.14*smoothstep(0.,.012,d)-.54*smoothstep(0.,.41,d);
+    vec3 base=mix(vec3(.032,.069,.083),vec3(.005,.014,.025),night);
+    return c*fresnel+base*(1.-fresnel)+pow(max(0.,s),7.)*.29;
+  }
+  void main() {
+    vec2 uv=vUv;
+    vec4 front=texture2D(viewMap,uv);
+    vec3 color=front.rgb;
+    if(front.a<1.){
+      vec3 base;
+      if(uv.y>=horizon){
+        base=shore(uv);
+      }else{
+        // Intersect the off-axis camera ray with the water or deck at y=0.
+        // World-space grain stays attached to each board as the eye turns.
+        float depth=eye.y/(lens*(horizon-uv.y));
+        float side=(uv.x-shift)*lens*aspect;
+        float c=cos(eye.w),s=sin(eye.w);
+        vec2 ground=eye.xz+depth*vec2(side*c+s,side*s-c);
+        if(ground.y<-358. && abs(ground.x)<124.){
+          vec2 board=ground*vec2(.14,.012);
+          board.y+=hash(vec2(floor(board.x),.4));
+          vec2 seam=abs(fract(board)-.5);
+          float joint=smoothstep(.48,.50,seam.x)+smoothstep(.496,.5,seam.y);
+          vec2 grainUV=ground*vec2(2.65,.065);
+          float grain=noise(grainUV+noise(grainUV*.23)*1.7);
+          vec2 woodUV=ground*vec2(.023,.010);
+          float rough=texture2D(roughMap,woodUV).g;
+          vec3 albedo=texture2D(oakMap,woodUV).rgb;
+          vec2 offset=(texture2D(normalMap,woodUV).rg-.5)*.008+vec2(0.,.0007*(grain-.5));
+          vec4 mirror=texture2D(mirrorMap,vec2(uv.x,1.-uv.y)+offset);
+          vec3 gloss=mix(shore(vec2(uv.x,2.*horizon-uv.y)),mirror.rgb,mirror.a);
+          vec3 wood=albedo*vec3(1.39,1.34,1.19);
+          float shade=.47+.34*grain+.19*hash(floor(board));
+          float localZ=mod(-ground.y-430.,152.);
+          vec2 local=vec2(ground.x-55.,localZ-120.);
+          float occlusion=smoothstep(.58,1.18,length(local/vec2(33.,22.)));
+          float falloff=1.-smoothstep(70.,106.,abs(ground.x));
+          float light=.65+.76*exp(-dot(local,local)*.0017);
+          light+=mix(1.5,.46,night)*smoothstep(38.,82.,abs(ground.x))*
+            smoothstep(.01,.2,abs(fract((localZ+.3*ground.x)/38.)-.5));
+          base=(gloss*(.28-.18*rough+.21*min(depth/200.,1.))+wood*shade*light*(1.-.46*night))*
+            (1.-joint*.37)*mix(.27,1.,occlusion)*(.42+.58*falloff);
+        }else base=lake(uv);
+      }
+      color+=base*(1.-front.a);
     }
-    ctx.lineTo(cx,cy+size*.1);
-    for(let j=12;j>=1;j--) {
-      ctx.lineTo(cx+j*size*(.01+random()*.012),cy-size+j*size/12);
-      ctx.lineTo(cx+j*size*.006,cy-size+(j-1)*size/12);
-    }
-    ctx.fill();
-  };
-  peaks.forEach((points,layer)=>{
-    const ridge:number[]=[];
-    const split = (a:number,b:number,amplitude:number,depth:number) => {
-      if (!depth) {ridge.push(a);return;}
-      const mid = (a+b)/2+(random()-.5)*amplitude;
-      split(a,mid,amplitude*.59,depth-1);
-      split(mid,b,amplitude*.59,depth-1);
-    };
-    for(let i=1;i<points.length;i++) split(points[i-1],points[i],.104,8);
-    ctx.fillStyle=colors[layer];
-    ctx.beginPath();
-    ctx.moveTo(0,h);
-    ridge.forEach((value,i)=>ctx.lineTo(i*w/(ridge.length-1),value*h));
-    ctx.lineTo(w,h);
-    ctx.fill();
-    if(layer>1) for(let i=0;i<ridge.length;i+=3){
-      pine(i*w/(ridge.length-1),ridge[i]*h+2, (3+random()*h*.012)*(layer-1));
-    }
-    const fog=ctx.createLinearGradient(0,h*(.53+layer*.08),0,h);
-    fog.addColorStop(0,'#faf1dc00');
-    fog.addColorStop(1,dark?'#ffbf992e':'#fffbdb77');
-    if(layer<4){ ctx.fillStyle=fog;ctx.fillRect(0,0,w,h); }
+    vec3 bloom=textureLod(bloomMap,uv,1.6).rgb*.23+textureLod(bloomMap,uv,3.5).rgb*.54;
+    color+=bloom*vec3(.82,.64,.43);
+    // Soft highlight roll-off, cool shadows and warm lantern highlights.
+    color*=mix(vec3(1.06,1.01,.94),vec3(.97,1.01,1.09),night);
+    color*=1.-.40*dot(uv-.5,uv-.5);
+    float indoors=smoothstep(.31,.425,progress);
+    vec3 film=(color*(2.51*color+.03))/(color*(2.43*color+.59)+.14);
+    color=mix(color/(1.+color*.53),film,.61*indoors);
+    vec3 low=vec3(.0016,.0029,.0051)*exp(-color*10.);
+    vec3 highlights=smoothstep(vec3(.12),vec3(.88),color);
+    color+=indoors*(low+highlights*vec3(.024,.006,-.008));
+    color=pow(max(vec3(0.),color),vec3(.97));
+    // Subtle dithering avoids visible steps in large low-light gradients.
+    color+=vec3((hash(gl_FragCoord.xy)-.5)*.002);
+    gl_FragColor=vec4(color,1.);
+    #include <colorspace_fragment>
+  }
+`;
+
+export function lakeScene(canvas:HTMLCanvasElement,image:HTMLImageElement,dark:boolean,redraw:()=>void){
+  const context=canvas.getContext('webgl2',{alpha:false,antialias:false});
+  if(!context)return;
+  const renderer=new WebGLRenderer({canvas,context});
+  renderer.setClearColor(0,0);
+  const scene=new Scene();
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=PCFShadowMap;
+  renderer.shadowMap.autoUpdate=false;
+  // Prefilter broad window highlights for the rough and polished surfaces.
+  const studio=new RoomEnvironment();
+  const prefilter=new PMREMGenerator(renderer);
+  const env=prefilter.fromScene(studio,.045,.1,100,{size:128});
+  scene.environment=env.texture;
+  studio.dispose();
+  prefilter.dispose();
+  const camera=new PerspectiveCamera(52,1,.5,1800);
+  const reflection=camera.clone();
+  const gate=buildGate(scene);
+  const animateWildlife=wildlife(scene);
+  const hdr=!!context.getExtension('EXT_color_buffer_float');
+  const view=new WebGLRenderTarget(1,1,{...(hdr?{type:HalfFloatType}:{}),samples:0});
+  const mirror=view.clone();
+  mirror.scissorTest=true;
+  const samples=context.getParameter(context.MAX_SAMPLES)>=2?2:0;
+  const bloom=new WebGLRenderTarget(1,1,{
+    generateMipmaps:true,minFilter:LinearMipmapLinearFilter,depthBuffer:false
   });
+  const matte=new Texture(image);
+  matte.colorSpace=SRGBColorSpace;
+  matte.minFilter=LinearMipmapLinearFilter;
+  matte.needsUpdate=true;
+  // Do not expose partially textured architecture on the first frame.
+  let ready=false,disposed=false;
+  const manager=new LoadingManager(()=>{ready=true;redraw();});
+  const house=residence(scene,new TextureLoader(manager));
+  const uniforms={
+    oakMap:{value:house.oak.map},normalMap:{value:house.oak.normalMap},roughMap:{value:house.oak.roughnessMap},
+    bloomMap:{value:bloom.texture},viewMap:{value:view.texture},mirrorMap:{value:mirror.texture},
+    dawnMap:{value:matte},duskMap:{value:matte},
+    lens:{value:.975465},plate:{value:new Vector4()},eye:{value:new Vector4()},shift:{value:.5},aspect:{value:1},time:{value:0},horizon:{value:.4},progress:{value:0},night:{value:Number(dark)},
+    pointer:{value:new Vector2(-1,-1)},ripple:{value:10},valleyLod:{value:0}
+  };
+  const material=new ShaderMaterial({uniforms,fragmentShader,vertexShader});
+  const extract=new ShaderMaterial({uniforms:{viewMap:uniforms.viewMap},fragmentShader:brightShader,vertexShader});
+  const plane=new Mesh(new PlaneGeometry(2,2),material);
+  const screen=new OrthographicCamera(-1,1,1,-1,0,2);
+  const composite=new Scene();
+  composite.add(plane);
+  let w=0,h=0,lastRipple=-10,shadowZ=Infinity;
+  function resize(){
+    const ratio=Math.min(devicePixelRatio,canvas.clientWidth<900?1.65:2,3840/canvas.clientWidth,2160/canvas.clientHeight);
+    w=Math.max(1,Math.round(canvas.clientWidth*ratio));
+    h=Math.max(1,Math.round(canvas.clientHeight*ratio));
+    renderer.setSize(w,h,false);
+    view.samples=w*h>3500000||canvas.clientWidth<600?0:samples;
+    view.setSize(w,h);
+    bloom.setSize(Math.ceil(w/3),Math.ceil(h/3));
+    const mirrorScale=canvas.clientWidth<600?.44:.6;
+    mirror.setSize(Math.ceil(w*mirrorScale),Math.ceil(h*mirrorScale));
+    uniforms.aspect.value=w/h;
+  }
 
-  // Gate, timber lintels, stone base and lanterns.
-  ctx.save();
-  ctx.translate(w*(narrow ? .086 : .183),h*.952);
-  const scale=Math.min(w/1000,h/460);
-  ctx.scale(scale,scale);
-  ctx.fillStyle=colors[4];
-  ctx.beginPath();
-  ctx.moveTo(-130,18);ctx.lineTo(-66,-4);ctx.lineTo(38,-6);ctx.lineTo(108,12);ctx.lineTo(150,30);ctx.lineTo(-130,30);ctx.fill();
-  for(const side of [-1,1]){
-    ctx.save();ctx.translate(side*44,0);ctx.rotate(-side*.055);
-    ctx.fillStyle=dark?'#aa4940':'#c04934'; ctx.fillRect(-5,-107,10,105);
-    ctx.fillStyle='#251e24'; ctx.fillRect(-6,-21,12,21);ctx.fillRect(-7,-106,14,7);
-    ctx.restore();
+  // Load the second plate only on first use. A rapid reversal must cancel
+  // the pending change without cancelling the shared texture request.
+  let alternate:Texture|undefined;
+  let loading=false,requested=dark;
+  let phase=Number(dark);
+  function setTheme(next:boolean){
+    requested=next;
+    if(next!==dark&&!alternate&&!loading){
+      loading=true;
+      new TextureLoader().load(plate(next),texture=>{
+        if(disposed){texture.dispose();return;}
+        texture.colorSpace=SRGBColorSpace;
+        alternate=texture;
+        (next?uniforms.duskMap:uniforms.dawnMap).value=texture;
+        loading=false;
+        redraw();
+      },undefined,()=>{loading=false;redraw();});
+    }
+    redraw();
   }
-  ctx.fillStyle=dark?'#bf5343':'#cd523b';
-  ctx.fillRect(-62,-82,124,6);
-  ctx.fillRect(-56,-103,112,6);
-  ctx.fillRect(-6,-103,12,24);
-  ctx.fillStyle='#111b21';
-  ctx.fillRect(-4,-97,8,13);
-  ctx.beginPath();
-  ctx.moveTo(-78,-118);ctx.quadraticCurveTo(0,-100,78,-118);
-  ctx.lineTo(68,-106);ctx.quadraticCurveTo(0,-96,-68,-106);ctx.fill();
-  for(const side of [-1,1]){
-    ctx.fillRect(side*29,-77,1,12);
-    ctx.fillStyle='#ffbd6b'; disc(side*29,-64,3);ctx.fillStyle='#111b21';
+  function draw(total:number,t:number,attention:number,dt:number,reduced:boolean){
+    const target=Number(loading?dark:requested);
+    const step=reduced?1:dt/460;
+    phase+=Math.max(-step,Math.min(step,target-phase));
+    const night=ease(phase,0,1);
+    uniforms.night.value=night;
+    const path=cameraPath(total,w/h,attention);
+    const {x,y,z,shift,horizon,yaw}=path;
+    camera.position.set(x,y,z);
+    camera.rotation.y=-yaw;
+    const offsetX=(.5-shift)*w,offsetY=(.5-horizon)*h;
+    const indoors=ease(total,.284,.394);
+    // A wider interior lens on tall screens clears the text and navigation.
+    // The reflection and the floor ray must use exactly the same projection.
+    camera.zoom=reflection.zoom=path.zoom;
+    uniforms.lens.value=.975465/camera.zoom;
+    camera.setViewOffset(w,h,offsetX,offsetY,w,h);
+    house.update(path,t,night);
+    scene.environmentIntensity=(.59-.25*night)*(.56+.12*indoors);
+    gate.light(night,indoors);
+    // Static alcoves need fresh shadows only when the light rig travels.
+    renderer.shadowMap.needsUpdate=total>.29&&Math.abs(z-shadowZ)>.32;
+    if(renderer.shadowMap.needsUpdate)shadowZ=z;
+    animateWildlife(t,total/.4,camera,shift,horizon);
+    // Leave a small margin above the baked waterline so filtered samples
+    // never pick up the bright seam between the sky and its reflection.
+    const skyPixels=1540-8;
+    const crop=w/h*skyPixels/(3840*horizon);
+    uniforms.valleyLod.value=Math.max(0,Math.log2(skyPixels/(h*horizon)));
+    const left=Math.min(1-crop,Math.max(0,.789-.77*crop+x*.0005));
+    uniforms.plate.value.set(left,crop,1-skyPixels/2160,(skyPixels/2160)/horizon);
+    uniforms.eye.value.set(x,y,z,yaw);
+    uniforms.shift.value=shift;
+    reflection.rotation.copy(camera.rotation);
+    // Mirror across the water plane at y=0. Invert the lens shift as well as
+    // the eye height, then flip the projected sample in the compositor.
+    reflection.position.copy(camera.position);
+    reflection.position.y*=-1;
+    reflection.setViewOffset(w,h,offsetX,-offsetY,w,h);
+    // The compositor only samples the part mirrored below the horizon.
+    // Leave a guard band for displaced ripples and the varnish normals.
+    const bottom=Math.floor(mirror.height*(horizon-(indoors>.99?.035:.13)));
+    mirror.scissor.set(0,bottom,mirror.width,mirror.height-bottom);
+    renderer.setRenderTarget(mirror);
+    renderer.render(scene,reflection);
+    renderer.setRenderTarget(view);
+    renderer.render(scene,camera);
+    uniforms.horizon.value=1-horizon;
+    uniforms.progress.value=total;
+    uniforms.time.value=t;
+    uniforms.ripple.value=t-lastRipple;
+    plane.material=extract;
+    renderer.setRenderTarget(bloom);
+    renderer.render(composite,screen);
+    plane.material=material;
+    renderer.setRenderTarget(null);
+    renderer.render(composite,screen);
   }
-  ctx.restore();
-  ctx.fillStyle=colors[4];
-  for(let i=0;i<44;i++){
-    const side=i%2;
-    const px=random()*.09;
-    pine(w*(side?1-px:px),h*.94, h*(.16+random()*.29)*(1-px*9));
-  }
-  ctx.strokeStyle=dark?'#111d26':'#33494b';ctx.lineWidth=1.3;
-  for(let i=0;i<7;i++){
-    const bx=x-r*(1.3+random()*1.45), by=y+r*(random()*.6-.05);
-    const size=3+random()*5;
-    ctx.beginPath();ctx.moveTo(bx-size,by-size*.4);ctx.quadraticCurveTo(bx-2,by-2,bx,by+1);
-    ctx.quadraticCurveTo(bx+2,by-3,bx+size,by-size*.65);ctx.stroke();
-  }
+  return {
+    resize,draw,setTheme,
+    get ready(){return ready;},
+    prepareRoom(){
+      // Warm up the door shaders against the same HDR target used for playback.
+      renderer.setRenderTarget(view);
+      renderer.compile(scene,camera);
+      renderer.setRenderTarget(null);
+    },
+    ripple(x:number,y:number){
+      if(uniforms.time.value-lastRipple<.25)return;
+      uniforms.pointer.value.set(x,Math.min(1-y,uniforms.horizon.value-.02));
+      lastRipple=uniforms.time.value;
+    },
+    dispose(){
+      disposed=true;
+      alternate?.dispose();
+      const geometries=new Set<BufferGeometry>(),materials=new Set<Material>();
+      scene.traverse(obj=>{
+        if('geometry' in obj)geometries.add(obj.geometry as BufferGeometry);
+        if('material' in obj)materials.add(obj.material as Material);
+        if('isInstancedMesh' in obj && 'dispose' in obj && typeof obj.dispose==='function')obj.dispose();
+      });
+      for(const item of [...geometries,...materials,view,mirror,bloom,extract,plane.geometry,material,matte,renderer]) item.dispose();
+      env.dispose();
+      house.dispose();
+      gate.dispose();
+    }
+  };
 }

@@ -77,13 +77,12 @@ export function startViewTransitionSafe(
         globalThis as typeof globalThis & { ViewTransition?: { prototype?: object } }
       ).ViewTransition?.prototype;
 
-      if (types && types.length > 0 && vtProto && 'types' in vtProto) {
-        doc.startViewTransition({ update: updateCallback, types });
-      } else {
-        doc.startViewTransition(() => {
-          updateCallback();
-        });
-      }
+      const transition = types && types.length > 0 && vtProto && 'types' in vtProto
+        ? doc.startViewTransition({ update: updateCallback, types })
+        : doc.startViewTransition(updateCallback);
+      // Resizing or rotating the device can cancel the visual effect even
+      // though the theme update succeeded. Do not run the toggle twice.
+      void transition.ready.catch(() => undefined);
       return;
     } catch {
       // Fall back silently if transition fails (e.g., hidden tab or concurrent call)

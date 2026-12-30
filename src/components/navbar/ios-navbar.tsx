@@ -33,6 +33,7 @@ const NAV_SEGMENTS: NavSegment[] = [
 export function IosNavbar({fullWater,toggleWater}:{fullWater:boolean;toggleWater:()=>void}) {
   const { mode, toggleMode } = usePortfolioTheme();
   const [activeSection, setActiveSection] = useState('home');
+  const [dockIndex,setDockIndex]=useState(-1);
   const [scrolled, setScrolled] = useState(false);
   const isManualScrollRef = useRef(false);
   const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -52,7 +53,7 @@ export function IosNavbar({fullWater,toggleWater}:{fullWater:boolean;toggleWater
 
       if (isManualScrollRef.current) return;
 
-      // The welcome pass hides the main page until the visitor enters.
+      // The welcome scene hides the main page until the visitor enters.
       if (scrollY < 120) {
         setActiveSection('home');
         return;
@@ -291,19 +292,28 @@ export function IosNavbar({fullWater,toggleWater}:{fullWater:boolean;toggleWater
         </div>
       </motion.header>
 
-      <nav aria-label="Portfolio sections" className="mobile-dock fixed z-50 lg:hidden">
-        {NAV_SEGMENTS.map(({ id, label, icon: Icon }) => (
-          <motion.button key={id} type="button" aria-label={label} title={label}
-            aria-current={activeSection === id ? 'location' : undefined}
-            onClick={() => scrollToElement(id)} whileTap={reduced ? undefined : { scale: .94 }}>
-            {activeSection === id && <motion.span layoutId="mobile-active" className="absolute inset-0 rounded-full bg-brand" transition={{ type:'spring', stiffness:380, damping:32 }}/>}
-            <Icon size={18} className="relative"/>
-          </motion.button>
-        ))}
-        {waterButton}
-        <button type="button" onClick={toggleMode} aria-label={mode === 'dark' ? 'Use light mode' : 'Use dark mode'}>
-          {mode === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}
-        </button>
+      <nav aria-label="Portfolio sections" className="mobile-dock fixed z-50 lg:hidden"
+        onPointerLeave={()=>setDockIndex(-1)} onPointerCancel={()=>setDockIndex(-1)}
+        onPointerUp={e=>{if(e.pointerType!=='mouse')setDockIndex(-1);}}>
+        {[
+          ...NAV_SEGMENTS.map(({id,label,icon})=>({id,label,icon,action:()=>scrollToElement(id)})),
+          {id:'water',label:'Water across the whole portfolio',icon:Waves,action:toggleWater},
+          {id:'theme',label:mode==='dark'?'Use light mode':'Use dark mode',icon:mode==='dark'?Sun:Moon,action:toggleMode},
+        ].map(({id,label,icon:Icon,action},index)=>{
+          const lift=reduced||dockIndex<0?0:Math.exp(-.94*(index-dockIndex)**2);
+          return <button key={id} type="button" aria-label={label} title={label}
+            aria-current={activeSection===id?'location':undefined}
+            aria-pressed={id==='water'?fullWater:undefined}
+            onPointerEnter={()=>setDockIndex(index)} onPointerDown={()=>setDockIndex(index)}
+            onFocus={e=>{if(e.target.matches(':focus-visible'))setDockIndex(index);}}
+            onBlur={()=>setDockIndex(-1)} onClick={action}>
+            <motion.span animate={{scale:1+.45*lift,y:-lift*9}}
+              transition={{type:'spring',stiffness:420,damping:24}}>
+              <Icon size={21} strokeWidth={1.8}/>
+            </motion.span>
+            {activeSection===id && <motion.i layoutId="mobile-active" transition={{duration:reduced?0:.25}}/>}
+          </button>;
+        })}
       </nav>
     </>
   );

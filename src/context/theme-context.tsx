@@ -72,7 +72,7 @@ interface ThemeContextType {
   theme: 'titanium';
   tokens: ThemeTokens;
   toggleMode: () => void;
-  setMode: (mode: ColorMode) => void;
+  setMode: (mode: ColorMode, transition?: 'page' | 'scene') => void;
 }
 
 const ThemeContext = createContext<ThemeContextType>({
@@ -124,8 +124,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     root.classList.add(next);
   };
 
-  const setMode = (next: ColorMode) => {
-    startViewTransitionSafe(() => {
+  const setMode = (next: ColorMode, transition: 'page' | 'scene' = 'page') => {
+    const apply = () => {
       setModeState(next);
       applyHtmlClass(next);
       try {
@@ -133,7 +133,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // Ignore storage errors
       }
-    });
+    };
+    // The WebGL tour blends its own lighting. A document snapshot would
+    // freeze the current camera and crossfade two different scroll positions.
+    if (transition === 'scene') apply();
+    else startViewTransitionSafe(apply);
   };
 
   const toggleMode = () => {

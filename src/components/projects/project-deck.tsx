@@ -32,12 +32,12 @@ export function ProjectDeck() {
         },
       });
       cards.forEach((card,i)=>{
-        const side={yPercent:()=>innerWidth<960?12:29,scale:.88,transformOrigin:'50% 50%'};
-        if(i>1) timeline.fromTo(card,{opacity:0},{opacity:1,duration:.28},i-1.55);
-        if(i<cards.length-2) timeline.to(card,{opacity:0,duration:.28},i+1.27);
-        if(i) timeline.fromTo(card,{...side,xPercent:101,rotation:9},
+        const side={yPercent:()=>innerWidth<960?6:12,scale:.88,transformOrigin:'50% 50%'};
+        if(i) timeline.fromTo(card,{opacity:0},{opacity:1,duration:.28},i-.87);
+        if(i<cards.length-1) timeline.to(card,{opacity:0,duration:.28},i+.59);
+        if(i) timeline.fromTo(card,{...side,xPercent:101,rotation:5},
           {xPercent:0,yPercent:0,rotation:0,scale:1,duration:.74,ease:'power1.inOut'},i-.87);
-        if(i<cards.length-1)timeline.to(card,{...side,xPercent:-101,rotation:-9,duration:.74,ease:'power1.inOut'},i+.13);
+        if(i<cards.length-1)timeline.to(card,{...side,xPercent:-101,rotation:-5,duration:.74,ease:'power1.inOut'},i+.13);
       });
       // Include a short reading pause at each end of the scroll range.
       timeline.to({hold:0},{hold:1,duration:.1},cards.length-1.1);
