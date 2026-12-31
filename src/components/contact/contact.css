@@ -1,0 +1,63 @@
+.editorial-home .contact-sheet {
+  inset:0; margin:auto; width:min(920px,100vw - 2rem); color:var(--ink);
+  background:var(--paper); border:1px solid var(--line); transform-origin:50% 55%;
+  box-shadow:0 32px 120px #0004;
+}
+.contact-sheet::backdrop {background:#101b19ac;backdrop-filter:blur(8px)}
+.editorial-home .contact-sheet #contact {
+  display:grid; grid-template-columns: .95fr 1.15fr; padding:0;
+}
+.letter-head {
+  isolation:isolate; position:relative; overflow:hidden; padding:clamp(1.5rem,3vw,3rem);
+  background:linear-gradient(150deg,var(--wash),color-mix(in srgb,var(--leaf) 19%,var(--paper)));
+  display:flex;flex-direction:column;justify-content:center;gap:1rem;
+}
+.letter-head .letter-eyebrow {display:flex;align-items:center;gap:.55rem;color:var(--leaf);font-size:.86rem}
+.letter-eyebrow i {background:currentColor;border-radius:50%;width:8px;height:8px;box-shadow:0 0 0 5px color-mix(in srgb,var(--leaf) 14%,transparent)}
+.letter-wave {position:absolute;inset:0;width:100%;height:100%;z-index:-1;opacity:.095;color:var(--leaf)}
+.editorial-home .contact-sheet #contact h2 {font:400 clamp(4rem,6.35vw,6rem)/1 var(--font-serif,'Instrument Serif'),serif;letter-spacing:-.045em}
+.letter-head em,.letter-receipt {color:var(--leaf)}
+.letter-head address {margin:1rem 0;font-style:normal;font-size:.87rem;display:grid;gap:.55rem}
+.letter-head address div,.letter-social,.letter-actions,.letter-actions button,.letter-receipt button {display:flex;align-items:center;gap:.65rem}
+.letter-head address svg,.letter-social svg {width:18px;height:18px;flex:none}
+.letter-head address button {padding:.4rem;color:var(--leaf)}
+.letter-head a:hover,.letter-notice a {text-decoration:underline}
+.letter-social {gap:.45rem;flex-wrap:wrap}
+.letter-social :is(button,a) {display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid var(--line)}
+#contact form,.letter-receipt {display:grid;align-content:center;gap:.9rem;min-width:0;padding:2.2rem clamp(1.3rem,3vw,3rem)}
+#contact h3 {font-family:'Instrument Serif',serif;font-size:2.5rem;line-height:1.1;letter-spacing:-.04em}
+#contact form label {display:grid;gap:.32rem;font-size:.84rem;font-weight:500;min-width:0}
+#contact :is(input,textarea,select) {
+  width:100%;padding:.62rem .86rem;background:var(--paper);color:var(--ink);line-height:1.4;
+  font-family:inherit;font-size:1rem;font-weight:400;border-radius:12px;border:1px solid var(--line);
+  transition:border-color .2s,box-shadow .2s;resize:vertical;
+}
+#contact :is(input,textarea,select):focus {outline:none;border-color:var(--leaf);box-shadow:0 0 0 3px color-mix(in srgb,var(--leaf) 15%,transparent)}
+#contact small {font-size:.8rem;color:rgb(var(--rgb-danger,var(--rgb-text-primary)))}
+.letter-actions {justify-content:space-between;flex-wrap:wrap;font-size:.82rem}
+.letter-send,.letter-receipt button {background:#e5d5ff;color:#171519;font-size:1rem;font-weight:500;padding:.82rem 1.16rem;border-radius:12px;justify-content:center}
+.letter-send:disabled {opacity:.6}
+.letter-notice {font-size:.9rem;padding:.8rem;background:var(--wash);border-radius:10px}
+@media(prefers-reduced-motion:no-preference) {
+  .letter-social :is(a,button),.letter-send,.letter-send svg {transition:transform .24s,background .24s}
+  .letter-social :is(a,button):hover {transform:translateY(-3px);background:var(--paper)}
+  .letter-send:hover svg {transform:translate(3px,-3px)}
+  .letter-send:active {transform:scale(.96)}
+  .contact-sheet[open] .letter-head {animation:letter-in .55s ease-out both}
+  .contact-sheet[open] form>* {animation:letter-in .45s .09s ease-out both}
+  .contact-sheet[open] form label:nth-of-type(2) {animation-delay:.14s}
+  .contact-sheet[open] form label:nth-of-type(3) {animation-delay:.19s}
+  .contact-sheet[open] form label:nth-of-type(4) {animation-delay:.24s}
+  .contact-sheet[open] .letter-actions {animation-delay:.28s}
+  @keyframes letter-in {from {opacity:0;transform:translateY(10px)}}
+}
+@media(max-width:760px) {
+  .editorial-home .contact-sheet #contact {grid-template-columns:100%}
+  .letter-head {gap:.6rem;padding:1.4rem}
+  .letter-head address {margin:.2rem 0;gap:.2rem}
+  .letter-head address button {margin-left:auto}
+  #contact form {padding-block:1.5rem}
+  .letter-social {gap:.28rem}
+  .letter-actions {gap:.3rem}
+  .letter-send {padding:.75rem .88rem}
+}

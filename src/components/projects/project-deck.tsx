@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
+import { FlowBackdrop } from '../intro/flow-backdrop';
 import gsap from 'gsap';
 import { PORTFOLIO_DATA } from '@/data/portfolio-data';
 
@@ -91,6 +92,7 @@ export function ProjectDeck() {
 
   return <section id="selected" ref={root} className="project-deck" aria-label="Selected projects">
     <div className="deck-frame">
+      <FlowBackdrop/>
       <h2 className="text-center text-4xl tracking-tight">Selected projects</h2>
       <div className="deck-track">
         {stories.map((story,i)=>{

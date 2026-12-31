@@ -43,3 +43,8 @@ scratch/
 
 .vercel
 .env*
+
+# Local contact storage and SQLite journals
+*.sqlite*
+*.db
+*.db-*

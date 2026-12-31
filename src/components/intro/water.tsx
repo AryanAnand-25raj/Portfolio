@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { usePortfolioTheme } from '@/context/theme-context';
 
-export function Water() {
+export function Water({siteWide=false}:{siteWide?:boolean} = {}) {
   const canvas=useRef<HTMLCanvasElement>(null);
   const {mode} = usePortfolioTheme();
 
@@ -117,5 +117,5 @@ export function Water() {
     };
   },[mode]);
 
-  return <canvas aria-hidden="true" ref={canvas} className="site-water"/>;
+  return <canvas aria-hidden="true" ref={canvas} className={siteWide ? "site-water is-global" : "site-water"}/>;
 }

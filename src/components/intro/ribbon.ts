@@ -5,7 +5,7 @@ import {
   Vector3, WebGLRenderer, WebGLRenderTarget
 } from 'three';
 
-// Keep the mesh, material and buffers alive across all four About chapters.
+// Keep the mesh, material and buffers alive across the chapters in each section.
 // A flattened oval section gives the strip a continuous rolled edge.
 export function createRibbon(canvas:HTMLCanvasElement){
   const context=canvas.getContext('webgl2',{alpha:true,antialias:false});

@@ -47,7 +47,10 @@ const vertexShader=`
       // red maples remain visible beyond the receding point of land.
       float depth=-point.z-float(LAKE_END);
       float u=(uv.x*1300.-214.)/1084.;
-      point.x-=phone*depth*(.045+.47*u);
+      // Preserve the tree aspect ratio in portrait. Compressing only the
+      // horizontal span makes the crowns tall and smears the reflected bank.
+      point.x-=phone*depth*(.056+.28*u);
+      point.y*=1.-.30*phone;
       float crown=smoothstep(1.,49.,point.y);
       // Use different mip scales for the depth of whole trees and boughs.
       // Displace along rays from the overlook to preserve their silhouettes.

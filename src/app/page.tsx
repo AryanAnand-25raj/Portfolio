@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { RepositoryStory } from '@/components/sections/repository-story';
 import { ProjectDeck } from '@/components/projects/project-deck';
-import { Fingerprint, X, ArrowDown } from 'lucide-react';
+import { Fingerprint, X, ArrowUpRight } from 'lucide-react';
 import { MagneticWrapper } from '@/components/ui/magnetic-button';
 import Image from 'next/image';
 import { IosNavbar } from '@/components/navbar/ios-navbar';
@@ -38,7 +38,7 @@ function ContactLauncher() {
     <dialog ref={dialog} className="contact-sheet bg-canvas text-ink" aria-label="Contact Aryan"
       onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}
       onClose={()=>{if(location.hash==='#contact')history.replaceState(null,'',location.pathname+location.search)}}>
-      <div>
+      <div className="relative">
         <button className="absolute right-2 top-2 z-10 grid size-11 place-items-center rounded-full bg-surface text-ink shadow-md" type="button" aria-label="Close contact" onClick={()=>dialog.current?.close()}><X size={20}/></button>
         {opened && <ContactSection/>}
       </div>
@@ -64,7 +64,7 @@ function EditorialHome({water}:{water:boolean}) {
       </h1>
       <motion.p {...enter(.34)} className="hero-lead">{personal.headline}</motion.p>
       <motion.div {...enter(.44)}>
-        <MagneticWrapper><a href="#selected" className="hero-action bg-brand">Explore Projects <ArrowDown size={17}/></a></MagneticWrapper>
+        <MagneticWrapper><a href="#selected" className="hero-action">Explore Projects <ArrowUpRight size={18} aria-hidden="true"/></a></MagneticWrapper>
       </motion.div>
       <motion.figure {...enter(.52)} className="hero-status">
         <Image src={personal.avatarCutout} alt={personal.name} width={896} height={1096} sizes="50px" priority draggable={false}/>
@@ -74,15 +74,15 @@ function EditorialHome({water}:{water:boolean}) {
   </section>
 }
 
-const WATER_KEY = 'aryan-portfolio-home-water';
+const WATER_KEY = 'aryan-portfolio-site-water';
 
 export default function HomePage() {
   const [stage,setStage] = useState<TourStage>('welcome');
   const open=stage==='home'||stage==='skipped';
   const preview=stage==='lake';
-  const [homeWater,setHomeWater] = useState(true);
+  const [siteWater,setSiteWater] = useState(false);
   useEffect(()=>{
-    try {setHomeWater(localStorage.getItem(WATER_KEY)!=='false');} catch { /* Private browsing */ }
+    try {setSiteWater(localStorage.getItem(WATER_KEY)==='true');} catch { /* Private browsing */ }
   },[]);
   useEffect(()=>{
     if (!open) return;
@@ -96,17 +96,18 @@ export default function HomePage() {
     if (target && location.hash !== '#contact') target.scrollIntoView({behavior:'instant'});
   },[open,stage]);
   function toggleWater() {
-    setHomeWater(!homeWater);
-    try {localStorage.setItem(WATER_KEY,String(!homeWater));} catch { /* Keep the session setting. */ }
+    setSiteWater(!siteWater);
+    try {localStorage.setItem(WATER_KEY,String(!siteWater));} catch { /* Keep the session setting. */ }
   }
 
   return <div className="editorial-home min-h-screen overflow-x-clip bg-canvas text-ink">
     {!open && <Welcome setStage={setStage}/>}
     <div className="portfolio-pages" data-stage={stage} hidden={stage==='welcome'} inert={!open}>
       <a href="#home" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:bg-surface focus:p-4">Skip to content</a>
-      {open && <IosNavbar homeWater={homeWater} toggleWater={toggleWater}/>}
+      {(open||preview) && siteWater && <Water siteWide/>}
+      {open && <IosNavbar siteWater={siteWater} toggleWater={toggleWater}/>}
       <main tabIndex={-1} id="home" className="pt-20">
-        <EditorialHome water={(open||preview) && homeWater}/>
+        <EditorialHome water={(open||preview) && !siteWater}/>
         <AboutSection/>
         <ProjectDeck/>
         <ProjectsSection/>

@@ -6,6 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "inbox": "node scripts/inbox.cjs",
+    "test:contact": "node scripts/verify-contact.cjs",
     "lint": "eslint src --max-warnings=0"
   },
   "dependencies": {

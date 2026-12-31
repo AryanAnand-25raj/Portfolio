@@ -91,7 +91,7 @@ export function StoryRail({id,title,items}:{id:string;title:string;items:Chapter
   }
   return <section id={id} ref={root} className="story-section mx-auto scroll-mt-24" style={{"--run":(count-1)*34+"svh"} as React.CSSProperties}>
     <div className="rail-pin">
-    {id==='about' && <FlowBackdrop/>}
+    <FlowBackdrop/>
     <h2 className="mb-6">{title}</h2>
     <div className="story-rail">
       <div ref={nav} className="rail-options" role="group" aria-label={title}>

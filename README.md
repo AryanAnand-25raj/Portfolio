@@ -8,16 +8,28 @@ A modern, high-performance personal developer portfolio built with **Next.js 15 
 
 ## Contact delivery
 
-The fingerprint panel posts to `/api/contact`. Set both server-only variables in `.env.local` for local use and in the deployment environment for production. Restart the server after changing them.
+Open Contact using the fingerprint button or `#contact`. The form posts to `/api/contact`. Set both server-only variables in `.env.local` for local use and in the deployment environment for production. Restart the server after changing them.
 
 - `RESEND_API_KEY` — a sending key from [Resend](https://resend.com/api-keys).
 - `CONTACT_FROM` — use `Aryan Anand Portfolio <onboarding@resend.dev>` to test with the Resend account email. For other recipients, use a sender on a [verified domain](https://resend.com/domains).
 
-The server sends portfolio inquiries to `anandaryan406@gmail.com` from `PORTFOLIO_DATA.personal.email`. Each message has a branded HTML version, a plain-text alternative, and a category and reference in the subject. Replies go to the visitor. Without configuration, visitors can send a plain-text draft through their own email app. Provider acceptance does not guarantee inbox delivery.
+The server sends portfolio inquiries to the owner address in `PORTFOLIO_DATA.personal.email`. Each notification includes a branded HTML layout, plain text, a direct reply address and a reference in the subject. The visitor receives confirmation only when Resend accepts the message. Acceptance does not guarantee inbox delivery.
+
+### Local inbox
+
+On a persistent Node server the route saves each valid inquiry to SQLite before requesting email delivery. It uses `~/.aryan-portfolio/inquiries.sqlite` under the server account. Set `CONTACT_DB_PATH` to use a different private, writable file outside the public directory. Protect and back up this file because it contains names, addresses and messages. Use the same account and path for the server and the following read-only commands.
+
+- `npm run inbox` lists references, UTC timestamps, topics and send status.
+- `npm run inbox -- AA-12345678` displays the full inquiry for a reference.
+- `npm run test:contact` checks the route with disposable storage and a simulated provider. It does not send mail.
+
+If email fails, the form keeps the draft and offers a retry or a mail app link. An unchanged retry reuses the inquiry ID. The local inbox distinguishes failed attempts from provider acceptance. It does not automatically resubmit failed mail.
+
+A deployment uses its own filesystem. It cannot write to the SQLite database on your laptop. On Vercel, the handler skips local storage and uses email alone. On another server with an unavailable database, the handler logs a storage warning and still attempts email delivery.
 
 ## Key Features
 
-- **Lake welcome** (`src/components/intro/welcome.tsx`) — Scroll through Intro, About, Skills and Journey, then visit the six contact rooms. Chapter buttons and room markers jump to a stop. Skip to portfolio is always available. Reduced motion makes navigation immediate.
+- **Lake welcome** (`src/components/intro/welcome.tsx`) — Scroll through Intro, About, Skills and Journey, then visit the six contact rooms. Scroll beyond the mountain lake to enter Home. Skip to portfolio is always available. Reduced motion makes navigation immediate.
 - **Landscape** (`src/components/intro/landscape.ts`) — A Three.js camera passes through the torii and approaches the house. A second camera renders reflections on the lake and floor. The [dawn and dusk artwork](docs/welcome-artwork.md) is composed at 3840 × 2160. The canvas scales with the display up to that resolution. Static posters keep the tour navigable during loading and on devices without WebGL 2.
 - **House** (`src/components/intro/residence.ts`) — Sliding screens reveal a samurai display and contact links. The address, location and social links come from `src/data/portfolio-data.ts`.
 - **Interactive water** (`src/components/intro/water.tsx`) — The Water control switches between the portfolio hero and the full page, saving the choice locally.
@@ -29,7 +41,7 @@ The server sends portfolio inquiries to `anandaryan406@gmail.com` from `PORTFOLI
   - Native top-layer `<dialog>` case studies with keyboard (`ArrowLeft`/`ArrowRight`) and touch-swipe stepping, **Copy Link**, and **Web Share API** (`navigator.share()`) support.
   - Standalone interactive product showcase route at `/synthtrace` (`src/app/synthtrace/page.tsx`).
 - **Server-Cached GitHub Repository Sync (`src/app/api/github/repos/route.ts`, `src/components/projects/github-activity-feed.tsx`)**: Cached Next.js Route Handler (`revalidate: 1800`) with `AbortController` timeouts, `localStorage` caching, and automatic fallback to verified repository snapshots when unauthenticated GitHub API rate limits apply.
-- **Real-Time Validated Contact Hub (`src/components/contact/contact-section.tsx`)**: Inline field validation, automatic `localStorage` draft saving/clearing, sanitized `mailto:` composer, one-click clipboard copy, native `popover="hint"` availability details, and `aria-live="polite"` toast feedback (`src/components/providers/toast-provider.tsx`).
+- **Contact** (`src/components/contact/contact-section.tsx`) supports drafts, animated form and receipt states, reduced motion, social profiles and a local SQLite inbox.
 - **Performance, Security & PWA (`public/manifest.webmanifest`, `public/sw.js`)**: Honors `prefers-reduced-motion: reduce`, pauses hidden-tab Canvas animation (`visibilitychange`), throttles scroll/resize handlers, sanitizes dynamic strings/URLs (`src/lib/sanitize.ts`), and registers a production Service Worker (`src/components/providers/sw-register.tsx`).
 
 ---
@@ -101,7 +113,7 @@ The server sends portfolio inquiries to `anandaryan406@gmail.com` from `PORTFOLI
 
 ### Prerequisites
 
-- **Node.js** `18.18+` (or `20+` / `22+` LTS)
+- **Node.js** 22.13+ with built-in SQLite support (Node 24 recommended)
 - **npm** (bundled with Node.js)
 
 ### Installation & Local Development

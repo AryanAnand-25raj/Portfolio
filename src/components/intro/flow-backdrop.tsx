@@ -16,7 +16,7 @@ export function FlowBackdrop(){
   useEffect(()=>{
     const surface=canvas.current!;
     const pin=surface.parentElement!;
-    const about=pin.parentElement!;
+    const section=pin.parentElement!;
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
     let frame=0,disposed=false,visible=false,loading=false,last=0;
     let current=NaN,target=0;
@@ -38,13 +38,16 @@ export function FlowBackdrop(){
     function scroll(){
       if(!visible)return;
       const top=parseFloat(getComputedStyle(pin).top)||0;
-      const run=Math.max(1,about.clientHeight-pin.offsetHeight);
-      target=Math.max(-.45,Math.min(1.45,(top-about.getBoundingClientRect().top)/run));
+      const run=section.clientHeight-pin.offsetHeight;
+      const bounds=section.getBoundingClientRect();
+      // Compact layouts scroll through the viewport without a sticky pin.
+      const progress=run>1 ? (top-bounds.top)/run : (innerHeight-bounds.top)/(innerHeight+bounds.height);
+      target=Math.max(-.45,Math.min(1.45,progress));
       schedule();
     }
     const resize=new ResizeObserver(()=>{scene?.resize();scroll();});
     resize.observe(pin);
-    resize.observe(about);
+    resize.observe(section);
     const observer=new IntersectionObserver(([entry])=>{
       visible=entry.isIntersecting;
       if(!visible){current=NaN;return;}

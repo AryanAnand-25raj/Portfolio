@@ -32,7 +32,7 @@ const NAV_SEGMENTS: NavSegment[] = [
   { id: 'journey', label: 'Journey', icon: GitCommit },
 ];
 
-export function IosNavbar({homeWater,toggleWater}:{homeWater:boolean;toggleWater:()=>void}) {
+export function IosNavbar({siteWater,toggleWater}:{siteWater:boolean;toggleWater:()=>void}) {
   const { mode, toggleMode } = usePortfolioTheme();
   const [activeSection, setActiveSection] = useState('home');
   const [dockIndex,setDockIndex]=useState(-1);
@@ -209,8 +209,8 @@ export function IosNavbar({homeWater,toggleWater}:{homeWater:boolean;toggleWater
   };
 
   const waterButton = <button type="button" onClick={toggleWater}
-    aria-label="Water animation on Home" aria-pressed={homeWater}
-    title={homeWater ? 'Turn off water on Home' : 'Turn on water on Home'}
+    aria-label="Water across the portfolio" aria-pressed={siteWater}
+    title={siteWater ? 'Keep water on Home only' : 'Show water across the portfolio'}
     className="water-switch pointer-events-auto">
     <Waves size={17}/><span className="hidden lg:inline">Water</span>
   </button>;
@@ -302,13 +302,13 @@ export function IosNavbar({homeWater,toggleWater}:{homeWater:boolean;toggleWater
         onPointerUp={e=>{if(e.pointerType!=='mouse')setDockIndex(-1);}}>
         {[
           ...NAV_SEGMENTS.map(({id,label,icon})=>({id,label,icon,action:()=>scrollToElement(id)})),
-          {id:'water',label:'Water animation on Home',icon:Waves,action:toggleWater},
+          {id:'water',label:'Water across the portfolio',icon:Waves,action:toggleWater},
           {id:'theme',label:mode==='dark'?'Use light mode':'Use dark mode',icon:mode==='dark'?Sun:Moon,action:toggleMode},
         ].map(({id,label,icon:Icon,action},index)=>{
           const lift=reduced||dockIndex<0?0:Math.exp(-.94*(index-dockIndex)**2);
           return <button key={id} type="button" aria-label={label} title={label}
             aria-current={activeSection===id?'location':undefined}
-            aria-pressed={id==='water'?homeWater:undefined}
+            aria-pressed={id==='water'?siteWater:undefined}
             onPointerEnter={()=>setDockIndex(index)} onPointerDown={()=>setDockIndex(index)}
             onFocus={e=>{if(e.target.matches(':focus-visible'))setDockIndex(index);}}
             onBlur={()=>setDockIndex(-1)} onClick={action}>

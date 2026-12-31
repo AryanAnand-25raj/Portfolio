@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   Mail,
   Phone,
@@ -14,16 +14,16 @@ import {
   Instagram,
   Share2,
   Trash2,
-  Clock,
+  ArrowUpRight,
 } from 'lucide-react';
 import { PORTFOLIO_DATA } from '@/data/portfolio-data';
 import { XLogoIcon, ThreadsLogoIcon } from '@/components/ui/social-icons';
-import { EASE_OUT_EXPO, TIMINGS } from '@/lib/animations';
+import './contact.css';
 import {
   copyTextSafe,
   shareContent,
   sanitizeText,
-  supportsPopoverApi,
+
 } from '@/lib/web-platform';
 import { useToast } from '@/components/providers/toast-provider';
 
@@ -38,16 +38,16 @@ interface FieldTouched {
 }
 
 export function ContactSection() {
-  const [message,setMessage] = useState(false);
+  const reduced = useReducedMotion();
   const { showToast } = useToast();
 
   const [copiedField, setCopiedField] = useState<string | null>(null);
-  const [selectedInquiry, setSelectedInquiry] = useState(INQUIRY_TYPES[0]);
+  const [selectedInquiry, setSelectedInquiry] = useState('General Inquiry');
   const [sending, setSending] = useState(false);
   const [notice,setNotice]=useState<{text:string;link?:string} | null>(null);
   const lastAttempt=useRef({payload:'',id:''});
   const [draftRestored, setDraftRestored] = useState(false);
-  const [availabilityFallbackOpen, setAvailabilityFallbackOpen] = useState(false);
+  const [receipt,setReceipt]=useState('');
   const [touched, setTouched] = useState<FieldTouched>({
     name: false,
     email: false,
@@ -60,8 +60,7 @@ export function ContactSection() {
     message: '',
   });
 
-  const availabilityPopoverRef = useRef<HTMLDivElement | null>(null);
-  const isHydratedRef = useRef(false);
+  const [hydrated,setHydrated]=useState(false);
 
   // Restore saved contact draft from localStorage on mount
   useEffect(() => {
@@ -73,7 +72,9 @@ export function ContactSection() {
           email: string;
           message: string;
           inquiry: string;
+          attempt: {payload:string;id:string};
         }>;
+        if(parsed.attempt && typeof parsed.attempt.id==='string' && typeof parsed.attempt.payload==='string') lastAttempt.current=parsed.attempt;
         const name = sanitizeText(parsed.name || '', 120);
         const email = sanitizeText(parsed.email || '', 160);
         const message = sanitizeText(parsed.message || '', 2000);
@@ -88,13 +89,13 @@ export function ContactSection() {
     } catch {
       // Ignore storage read errors
     } finally {
-      isHydratedRef.current = true;
+      setHydrated(true);
     }
   }, []);
 
   // Persist contact draft automatically as user types
   useEffect(() => {
-    if (!isHydratedRef.current) return;
+    if (!hydrated) return;
     try {
       if (!formState.name && !formState.email && !formState.message) {
         window.localStorage.removeItem(DRAFT_STORAGE_KEY);
@@ -107,12 +108,13 @@ export function ContactSection() {
           email: sanitizeText(formState.email, 160),
           message: sanitizeText(formState.message, 2000),
           inquiry: selectedInquiry,
+          attempt:lastAttempt.current,
         })
       );
     } catch {
       // Ignore storage quota errors
     }
-  }, [formState, selectedInquiry]);
+  }, [formState, selectedInquiry, hydrated]);
 
   // Real-time field validation
   const fieldErrors = useMemo(() => {
@@ -169,6 +171,7 @@ export function ContactSection() {
   };
 
   const handleClearDraft = () => {
+    lastAttempt.current={id:'',payload:''};
     setFormState({ name: '', email: '', message: '' });
     setTouched({ name: false, email: false, message: false });
     setDraftRestored(false);
@@ -196,6 +199,7 @@ export function ContactSection() {
       lastAttempt.current={payload,id:crypto.randomUUID()};
     }
     const entry={...fields,id:lastAttempt.current.id};
+    try {localStorage.setItem(DRAFT_STORAGE_KEY,JSON.stringify({...fields,attempt:lastAttempt.current}));} catch { /* optional draft */ }
     const {subject,text}=formatInquiry(entry);
     const link='mailto:'+PORTFOLIO_DATA.personal.email+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(text);
     setSending(true);
@@ -211,7 +215,11 @@ export function ContactSection() {
         setFormState({name:'',email:'',message:''});
         setTouched({name:false,email:false,message:false});
         setDraftRestored(false);
-        setNotice({text:selectedInquiry+' accepted for delivery. Reference '+result.reference+'.'});
+        setReceipt(result.reference);
+      } else if(result.mode==='saved'){
+        setNotice({text:'Inquiry '+result.reference+' was saved, but email delivery is unconfirmed. Retry here or email me directly.',link});
+      } else if(result.mode==='sending'){
+        setNotice({text:'This message is still being sent. Check again in a minute.'});
       } else if(result.mode==='draft'){
         setNotice({text:'Open your email app and press Send to finish sending to '+PORTFOLIO_DATA.personal.email+'.',link});
       } else if(response.status===429){
@@ -220,399 +228,76 @@ export function ContactSection() {
         throw new Error('Unconfirmed submission');
       }
     } catch {
-      setNotice({text:'We couldn’t confirm sending. Your draft is saved. Retry or use your email app.',link});
+      setNotice({text:'We couldn’t confirm sending. Your text is still here. Retry or use your email app.',link});
     } finally {
       setSending(false);
     }
   };
 
-  const toggleAvailabilityPopover = () => {
-    if (!supportsPopoverApi()) {
-      setAvailabilityFallbackOpen((prev) => !prev);
-    }
-  };
-
-  return (
-    <section id="contact" className="py-24 px-4 max-w-6xl mx-auto scroll-mt-24 pb-32 md:pb-24">
-      <header className="sheet-intro">
-        <h2>Contact Aryan</h2>
-        <p>I’m open to internships and collaborative projects. Choose a way to reach me or start a message here.</p>
-        <div className="flex flex-wrap gap-5 text-sm text-brand">
-          <a href={PORTFOLIO_DATA.personal.socials.github}>GitHub ↗</a>
-          <a href={PORTFOLIO_DATA.personal.socials.linkedin}>LinkedIn ↗</a>
+  const {email,phone,location,socials}=PORTFOLIO_DATA.personal;
+  const profiles=[
+    ['GitHub',socials.github,Github],['LinkedIn',socials.linkedin,Linkedin],
+    ['Instagram',socials.instagram,Instagram],['Threads',socials.threads,ThreadsLogoIcon],
+    ['X',socials.x,XLogoIcon],
+  ] as const;
+  const rise=reduced ? false as const : {opacity:0,y:12};
+  return <section id="contact" aria-label="Contact Aryan">
+    <header className="letter-head">
+      <svg className="letter-wave" viewBox="0 0 420 540" preserveAspectRatio="none" aria-hidden>
+        <motion.path d="M-40 465C130 210 155 565 296 367S180 148 230 306S409 399 465 156"
+          fill="none" stroke="currentColor" strokeWidth="32" strokeLinecap="round"
+          initial={reduced?false:{pathLength:0}} animate={{pathLength:1}} transition={{duration:1.4,ease:'easeInOut'}}/>
+      </svg>
+      <p className="letter-eyebrow"><i/>Available for work</p>
+      <motion.h2 initial={rise} animate={{opacity:1,y:0}} transition={{duration:.48}}>Let’s <em>talk.</em></motion.h2>
+      <p>I’m open to internships and collaborative projects.</p>
+      <address>
+        <div><Mail/><a href={'mailto:'+email}>{email}</a>
+          <button type="button" aria-label="Copy email" onClick={()=>handleCopy(email,'email','Email')}>{copiedField==='email'?<Check/>:<Copy/>}</button>
         </div>
-      </header>
-      <div className="sheet-tabs">
-        <button type="button" aria-pressed={!message} onClick={()=>setMessage(false)}>Contact details</button>
-        <button type="button" aria-pressed={message} onClick={()=>setMessage(true)}>Write a message</button>
-      </div>
-      <div className="sheet-content">
-        <div hidden={message} className="space-y-3">
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: TIMINGS.section, ease: EASE_OUT_EXPO, delay: 0 * TIMINGS.stagger }}
-            className="rounded-3xl border border-hairline bg-surface p-5 shadow-surface-sm flex items-center justify-between transition-colors hover:border-brand/40">
-            <div className="flex items-center gap-3.5">
-              <div className="p-3 rounded-2xl border border-brand/25 bg-brand/10 text-brand">
-                <Mail className="w-5 h-5" aria-hidden="true" />
-              </div>
-              <div>
-                <p className="font-mono text-[11px] text-ink-secondary">Direct Email</p>
-                <a
-                  href={`mailto:${PORTFOLIO_DATA.personal.email}`}
-                  className="text-xs sm:text-sm font-semibold text-ink hover:text-brand transition-colors"
-                >
-                  {PORTFOLIO_DATA.personal.email}
-                </a>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => handleCopy(PORTFOLIO_DATA.personal.email, 'email', 'Email')}
-              aria-label="Copy email address"
-              className="p-2.5 rounded-xl border border-hairline bg-surface-alt text-ink-secondary hover:text-ink"
-            >
-              {copiedField === 'email' ? (
-                <Check className="w-4 h-4 text-success" />
-              ) : (
-                <Copy className="w-4 h-4" />
-              )}
-            </button>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: TIMINGS.section, ease: EASE_OUT_EXPO, delay: 1 * TIMINGS.stagger }}
-            className="rounded-3xl border border-hairline bg-surface p-5 shadow-surface-sm flex items-center justify-between transition-colors hover:border-brand/40">
-            <div className="flex items-center gap-3.5">
-              <div className="p-3 rounded-2xl border border-success/25 bg-success/10 text-success">
-                <Phone className="w-5 h-5" aria-hidden="true" />
-              </div>
-              <div>
-                <p className="font-mono text-[11px] text-ink-secondary">Call / WhatsApp</p>
-                <a
-                  href={`tel:${PORTFOLIO_DATA.personal.phone.replace(/\s+/g, '')}`}
-                  className="text-xs sm:text-sm font-semibold text-ink hover:text-success transition-colors"
-                >
-                  {PORTFOLIO_DATA.personal.phone}
-                </a>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => handleCopy(PORTFOLIO_DATA.personal.phone, 'phone', 'Phone number')}
-              aria-label="Copy phone number"
-              className="p-2.5 rounded-xl border border-hairline bg-surface-alt text-ink-secondary hover:text-ink"
-            >
-              {copiedField === 'phone' ? (
-                <Check className="w-4 h-4 text-success" />
-              ) : (
-                <Copy className="w-4 h-4" />
-              )}
-            </button>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: TIMINGS.section, ease: EASE_OUT_EXPO, delay: 2 * TIMINGS.stagger }}
-            className="rounded-3xl border border-hairline bg-surface p-5 shadow-surface-sm flex items-center justify-between gap-3.5">
-            <div className="flex items-center gap-3.5">
-              <div className="p-3 rounded-2xl border border-hairline bg-surface-alt text-brand">
-                <MapPin className="w-5 h-5" aria-hidden="true" />
-              </div>
-              <div>
-                <p className="font-mono text-[11px] text-ink-secondary">Location &amp; Timezone</p>
-                <p className="text-xs sm:text-sm font-semibold text-ink">
-                  {PORTFOLIO_DATA.personal.location}
-                </p>
-                <p className="font-mono text-[10px] text-ink-secondary">
-                  {PORTFOLIO_DATA.personal.timezone}
-                </p>
-              </div>
-            </div>
-
-            <div className="relative">
-              <button
-                type="button"
-                onClick={toggleAvailabilityPopover}
-                popoverTarget="availability-hint-popover"
-                {...({
-                  commandfor: 'availability-hint-popover',
-                  command: 'toggle-popover',
-                } as Record<string, string>)}
-                aria-label="Response window details"
-                className="rounded-xl border border-hairline bg-surface-alt p-2 text-ink-secondary hover:border-brand/50 hover:text-ink"
-              >
-                <Clock className="h-4 w-4 text-brand" />
-              </button>
-
-              <div
-                id="availability-hint-popover"
-                ref={availabilityPopoverRef}
-                popover="hint"
-                className={`native-popover rounded-2xl border border-hairline bg-surface p-4 text-xs text-ink shadow-surface-md max-w-xs ${
-                  availabilityFallbackOpen
-                    ? 'block absolute right-0 top-11 z-40'
-                    : 'm-auto'
-                }`}
-              >
-                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-brand mb-1">
-                  Response Window (IST)
-                </p>
-                <p className="text-ink-secondary leading-relaxed">
-                  Your draft stays in this browser until you submit the form or clear it.
-                </p>
-              </div>
-            </div>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: TIMINGS.section, ease: EASE_OUT_EXPO, delay: 3 * TIMINGS.stagger }}
-            className="rounded-3xl border border-hairline bg-surface p-5 shadow-surface-sm">
-            <p className="font-mono text-[11px] uppercase tracking-wider text-ink-secondary mb-3">
-              Verified Profiles
-            </p>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              <a
-                href={PORTFOLIO_DATA.personal.socials.github}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center justify-center gap-2 rounded-2xl border border-hairline bg-surface-alt py-2.5 text-xs font-medium text-ink transition-colors hover:border-brand/50"
-              >
-                <Github className="w-4 h-4 text-brand" />
-                <span>GitHub</span>
-              </a>
-              <a
-                href={PORTFOLIO_DATA.personal.socials.linkedin}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center justify-center gap-2 rounded-2xl border border-hairline bg-surface-alt py-2.5 text-xs font-medium text-ink transition-colors hover:border-brand/50"
-              >
-                <Linkedin className="w-4 h-4 text-brand" />
-                <span>LinkedIn</span>
-              </a>
-              <a
-                href={PORTFOLIO_DATA.personal.socials.instagram}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center justify-center gap-2 rounded-2xl border border-hairline bg-surface-alt py-2.5 text-xs font-medium text-ink transition-colors hover:border-brand/50"
-              >
-                <Instagram className="w-4 h-4 text-brand" />
-                <span>Instagram</span>
-              </a>
-              <a
-                href={PORTFOLIO_DATA.personal.socials.x}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center justify-center gap-2 rounded-2xl border border-hairline bg-surface-alt py-2.5 text-xs font-medium text-ink transition-colors hover:border-brand/50"
-              >
-                <XLogoIcon className="w-3.5 h-3.5 text-brand" />
-                <span>X</span>
-              </a>
-              <a
-                href={PORTFOLIO_DATA.personal.socials.threads}
-                target="_blank"
-                rel="noreferrer"
-                className="col-span-2 sm:col-span-2 flex items-center justify-center gap-2 rounded-2xl border border-hairline bg-surface-alt py-2.5 text-xs font-medium text-ink transition-colors hover:border-brand/50"
-              >
-                <ThreadsLogoIcon className="w-4 h-4 text-brand" />
-                <span>Threads</span>
-              </a>
-            </div>
-          </motion.div>
+        <div><Phone/><a href={'tel:'+phone.replaceAll(' ','')}>{phone}</a>
+          <button type="button" aria-label="Copy phone" onClick={()=>handleCopy(phone,'phone','Phone')}>{copiedField==='phone'?<Check/>:<Copy/>}</button>
         </div>
-
-        <div hidden={!message} className="sheet-form">
-          <div className="rounded-3xl border border-hairline bg-surface p-6 sm:p-8 shadow-surface-sm">
-            <div className="mb-6">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                <label className="block font-mono text-[11px] uppercase tracking-wider text-ink-secondary">
-                  Select Inquiry Type
-                </label>
-                {(draftRestored || formState.name || formState.email || formState.message) && (
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[10px] text-success">
-                      ● Draft saved locally
-                    </span>
-                    <button
-                      type="button"
-                      disabled={sending} onClick={handleClearDraft}
-                      className="inline-flex items-center gap-1 font-mono text-[10px] text-ink-muted hover:text-danger transition-colors"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                      Clear
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {INQUIRY_TYPES.map((type) => (
-                  <button
-                    key={type}
-                    type="button"
-                    disabled={sending} aria-pressed={selectedInquiry===type} onClick={() => setSelectedInquiry(type)}
-                    className={`px-3 py-1.5 rounded-xl font-mono text-xs transition-all ${
-                      selectedInquiry === type
-                        ? 'bg-brand text-brand-fg font-semibold shadow-brand-glow'
-                        : 'border border-hairline bg-surface-alt text-ink-secondary hover:text-ink'
-                    }`}
-                  >
-                    {type}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <form onSubmit={handleSubmit} noValidate className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label
-                    htmlFor="contact-name"
-                    className="block font-mono text-[11px] text-ink-secondary mb-1.5"
-                  >
-                    YOUR NAME
-                  </label>
-                  <input
-                    id="contact-name" disabled={sending} maxLength={120}
-                    type="text"
-                    required
-                    value={formState.name}
-                    onChange={(e) => {
-                      setFormState({ ...formState, name: e.target.value });
-                      if (!touched.name) setTouched((prev) => ({ ...prev, name: true }));
-                    }}
-                    onBlur={() => setTouched((prev) => ({ ...prev, name: true }))}
-                    aria-invalid={Boolean(touched.name && fieldErrors.name)}
-                    aria-describedby="contact-name-error"
-                    placeholder="Alex Morgan"
-                    className="w-full rounded-2xl border border-hairline bg-canvas px-4 py-3 text-sm text-ink placeholder:text-ink-muted transition-[border-color,box-shadow] duration-200 focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none"
-                  />
-                  {touched.name && fieldErrors.name && (
-                    <motion.p initial={{ opacity: 0, y: -3 }} animate={{ opacity: 1, y: 0 }}
-                      id="contact-name-error"
-                      aria-live="polite"
-                      className="mt-1 font-mono text-[11px] text-danger"
-                    >
-                      {fieldErrors.name}
-                    </motion.p>
-                  )}
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="contact-email"
-                    className="block font-mono text-[11px] text-ink-secondary mb-1.5"
-                  >
-                    YOUR EMAIL ADDRESS
-                  </label>
-                  <input
-                    id="contact-email" disabled={sending} maxLength={160}
-                    type="email"
-                    required
-                    value={formState.email}
-                    onChange={(e) => {
-                      setFormState({ ...formState, email: e.target.value });
-                      if (!touched.email) setTouched((prev) => ({ ...prev, email: true }));
-                    }}
-                    onBlur={() => setTouched((prev) => ({ ...prev, email: true }))}
-                    aria-invalid={Boolean(touched.email && fieldErrors.email)}
-                    aria-describedby="contact-email-error"
-                    placeholder="alex@company.com"
-                    className="w-full rounded-2xl border border-hairline bg-canvas px-4 py-3 text-sm text-ink placeholder:text-ink-muted transition-[border-color,box-shadow] duration-200 focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none"
-                  />
-                  {touched.email && fieldErrors.email && (
-                    <motion.p initial={{ opacity: 0, y: -3 }} animate={{ opacity: 1, y: 0 }}
-                      id="contact-email-error"
-                      aria-live="polite"
-                      className="mt-1 font-mono text-[11px] text-danger"
-                    >
-                      {fieldErrors.email}
-                    </motion.p>
-                  )}
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label
-                    htmlFor="contact-message"
-                    className="block font-mono text-[11px] text-ink-secondary"
-                  >
-                    MESSAGE
-                  </label>
-                  <span className="font-mono text-[10px] text-ink-muted">
-                    {formState.message.trim().length} chars
-                  </span>
-                </div>
-                <textarea
-                  id="contact-message" disabled={sending} maxLength={2000}
-                  required
-                  rows={4}
-                  value={formState.message}
-                  onChange={(e) => {
-                    setFormState({ ...formState, message: e.target.value });
-                    if (!touched.message) setTouched((prev) => ({ ...prev, message: true }));
-                  }}
-                  onBlur={() => setTouched((prev) => ({ ...prev, message: true }))}
-                  aria-invalid={Boolean(touched.message && fieldErrors.message)}
-                  aria-describedby="contact-message-error"
-                  placeholder="Share details about your internship role, project, or collaboration..."
-                  className="w-full rounded-2xl border border-hairline bg-canvas px-4 py-3 text-sm text-ink placeholder:text-ink-muted transition-[border-color,box-shadow] duration-200 focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none resize-none"
-                />
-                {touched.message && fieldErrors.message && (
-                  <motion.p initial={{ opacity: 0, y: -3 }} animate={{ opacity: 1, y: 0 }}
-                    id="contact-message-error"
-                    aria-live="polite"
-                    className="mt-1 font-mono text-[11px] text-danger"
-                  >
-                    {fieldErrors.message}
-                  </motion.p>
-                )}
-              </div>
-
-              <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
-                <button
-                  type="submit"
-                  disabled={sending}
-                  className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-brand-fg shadow-brand-glow transition-all hover:bg-brand-hover disabled:opacity-60 active:scale-[0.98]"
-                >
-                  {sending ? (
-                    <span>Sending…</span>
-                  ) : (
-                    <>
-                      <span>Send inquiry</span>
-                      <Send className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
-
-
-              </div>
-            </form>
-          </div>
-        </div>
+        <div><MapPin/>{location}</div>
+      </address>
+      <div className="letter-social">
+        {profiles.map(([title,url,Icon])=><a key={title} aria-label={title} href={url} target="_blank" rel="noreferrer"><Icon/></a>)}
+        <button aria-label="Share portfolio" onClick={handleSharePortfolio}><Share2/></button>
       </div>
-      <AnimatePresence>
-        {notice && <motion.div role="status" className="inquiry-notice"
-          initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} exit={{opacity:0}}>
-          <p>{notice.text}</p>
-          <div className="mt-3 flex justify-between gap-2">
-            {notice.link && <a href={notice.link} className="underline">Open preferred email</a>}
-            <button type="button" onClick={()=>setNotice(null)}>Dismiss</button>
-          </div>
-        </motion.div>}
-      </AnimatePresence>
-      <div className="sheet-actions">
-        <button type="button" onClick={handleSharePortfolio}><Share2 size={16}/> Share</button>
-        <button type="button" onClick={()=>handleCopy(PORTFOLIO_DATA.personal.email,'email','Email')}>Copy email</button>
-        <button type="button" onClick={()=>setMessage(!message)}>{message?'Details':'Message'}</button>
+    </header>
+    <AnimatePresence mode="wait" initial={false}>
+    {receipt?<motion.div key="sent" className="letter-receipt" role="status" initial={rise} animate={{opacity:1,y:0}}>
+      <Check size={38}/><h3>Thank you.</h3><p>Your inquiry was accepted for delivery.</p><code>{receipt}</code>
+      <button type="button" onClick={()=>setReceipt('')}>Write another message <ArrowUpRight/></button>
+    </motion.div>:<motion.form key="form" onSubmit={handleSubmit} aria-busy={sending} noValidate
+      initial={rise} animate={{opacity:1,y:0}} exit={reduced?{}:{opacity:0,y:-10}} transition={{duration:.24}}
+      onChange={()=>setNotice(null)}>
+      <h3>Send an inquiry</h3>
+      <label>What’s this about?
+        <select value={selectedInquiry} onChange={e=>setSelectedInquiry(e.target.value)} disabled={sending}>
+          {INQUIRY_TYPES.map(type=><option key={type}>{type}</option>)}
+        </select>
+      </label>
+      {(['name','email','message'] as const).map(field=>{
+        const error=touched[field]&&fieldErrors[field];
+        const props={name:field,value:formState[field],required:true,disabled:sending,
+          'aria-invalid':!!error,'aria-describedby':error?'error-'+field:undefined,
+          onChange:(e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>setFormState({...formState,[field]:e.target.value}),
+          onBlur:()=>setTouched(prev=>({...prev,[field]:true}))};
+        return <label key={field}>{field==='name'?'Your name':field==='email'?'Your email':'Message'}
+          {field==='message'?<textarea {...props} rows={4} maxLength={2000} placeholder="What would you like to work on?"/>:
+            <input {...props} autoComplete={field} type={field==='email'?'email':'text'} maxLength={field==='name'?120:160}
+              placeholder={field==='name'?'Full name':'you@example.com'}/>}
+          {error&&<small role="alert" id={'error-'+field}>{error}</small>}
+        </label>;
+      })}
+      <div className="letter-actions">
+        <div>{(draftRestored||Object.values(formState).some(Boolean))&&
+          <button type="button" disabled={sending} onClick={handleClearDraft}><Trash2 size={15}/> Clear draft</button>}</div>
+        <button className="letter-send" disabled={sending} type="submit">{sending?'Sending…':'Send inquiry'} <Send size={17}/></button>
       </div>
-    </section>
-  );
+      {notice&&<p role="status" className="letter-notice">{notice.text} {notice.link&&<a href={notice.link}>Open email app ↗</a>}</p>}
+    </motion.form>}
+    </AnimatePresence>
+  </section>;
 }
