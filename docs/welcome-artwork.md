@@ -11,6 +11,20 @@ The WebP composites are 3840 × 2160. I used built-in ImageGen for individual pl
 - `valley-dawn-4k.webp` and `valley-dusk-4k.webp` provide only the distant landscape in WebGL. The shoreline is at y = 1540.
 - `lake-*-4k.webp` and `house-*-4k.webp` are flat exterior and interior posters for loading or unavailable WebGL. All contact links remain accessible in this mode.
 
+## Beyond the rear doors
+
+The writing room is at 0.85. The camera tracks across the landing, passes the mountain overlook at 1 and continues forward while the lake dissolves into Home. The native scroll limit is `scrollEnd`. The camera damper finishes the last part of the blend to `homeArrival` so the visitor needs no further gesture. Until then the Home content is inert behind the tour, and scrolling back returns to the rooms. The explicit skip control remains available from the start.
+
+The two projected terrain meshes in `mountains.ts` use photographs of [Mount Fuji from Lake Shoji](https://commons.wikimedia.org/wiki/File:Mount_Fuji_from_Lake_Shoji_(15443819010).jpg) by hoge asdf (CC BY 2.0) and [Lake Towada](https://commons.wikimedia.org/wiki/File:Lake_Towada_-_Towada7032.jpg) by lumoplank (CC0). Run `node scripts/pack-lake.cjs <fuji.jpg> <towada.jpg>` with the 6000 × 4000 and 5184 × 3456 originals, respectively. The cropped textures are 4096 × 2395 and 4096 × 2160. Their alpha channels separate the ridgelines and trees from the original sky. Both light and dark themes share these textures. A reflected camera renders both banks from below lake level, and the compositor applies wind ripples in world coordinates. See [photo credits](../public/assets/residence/credits.txt).
+
+Each bank uses its own roughness response, with fine relief derived from the local contrast of the photograph. The forest uses a 384 × 144 grid. Two filtered levels of the canopy texture drive broad crown and finer branch displacement along viewing rays. The shoreline stays anchored, and the same wind displacement and lighting run in the main and reflection passes. The flying cranes in `birds.ts` share one instanced mesh. Their feathers, necks and bodies use vertex colours, and the vertex shader bends the wings and rotates the normals together.
+
+## Loading and recovery
+
+The welcome view starts on a poster with native scrolling. Architectural scans replace one-pixel material swatches as they arrive. Idle callbacks prepare the exhibits individually, and jumping to an unprepared room builds it on demand. The mountain textures start loading at the entrance and upload separately during the walk. A lost WebGL context returns the tour to the poster until restoration. The renderer caps landscape output at 3840 × 2160 and portrait output at 2160 × 3840, with a maximum pixel ratio of 2.
+
+Run `node scripts/verify-residence.mjs` to check texture dimensions, bird transforms, room geometry, doorway clearance and camera settling.
+
 ## Interior materials and marks
 
 All six rooms share 4096 × 4096 [Wood Table 001](https://polyhaven.com/a/wood_table_001) textures from Poly Haven for the floors, beams, doors and alcove joinery. The WebP files preserve the scanned dimensions. On compact, touch and low-memory devices, the renderer keeps the 4K color texture and selects 1K normal and roughness maps to save GPU memory. Smaller hardware uses 1K [Metal Plate 02](https://polyhaven.com/a/metal_plate_02) maps. These scans are CC0.

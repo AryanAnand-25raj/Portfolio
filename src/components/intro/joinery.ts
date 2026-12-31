@@ -1,7 +1,7 @@
 import {
   BoxGeometry, CanvasTexture, Color, CylinderGeometry, Group,
   InstancedMesh, Matrix4, MeshStandardMaterial, Object3D, SphereGeometry,
-  Vector3, Vector2, SRGBColorSpace, TextureLoader, RepeatWrapping
+  Vector3, Vector2, SRGBColorSpace, TextureLoader, RepeatWrapping, type Texture
 } from 'three';
 
 export function workshop(loader:TextureLoader){
@@ -12,7 +12,17 @@ export function workshop(loader:TextureLoader){
   const materialMaps=(asset:string)=>{
     function load(channel:string){
       const hi=asset==='wood_table_001'&&(channel==='diff'||!compact);
-      const tex=loader.load('/assets/residence/'+asset+'_'+channel+(hi?'_4k.webp':'_1k.jpg'));
+      const tex:Texture<HTMLImageElement|HTMLCanvasElement>=loader.load('/assets/residence/'+asset+'_'+channel+(hi?'_4k.webp':'_1k.jpg'));
+      // Keep the same shader and texture object as each scan arrives. The
+      // neutral normal and albedo also survive individual network failures.
+      const swatch=document.createElement('canvas');
+      swatch.width=swatch.height=1;
+      const pen=swatch.getContext('2d')!;
+      pen.fillStyle=channel==='nor_gl'?'#8080ff':channel==='rough'?'#909090':
+        asset==='wood_table_001'?'#876248':'#787575';
+      pen.fillRect(0,0,1,1);
+      tex.image=swatch;
+      tex.needsUpdate=true;
       tex.wrapS=tex.wrapT=RepeatWrapping;
       tex.anisotropy=4;
       if(channel==='diff')tex.colorSpace=SRGBColorSpace;

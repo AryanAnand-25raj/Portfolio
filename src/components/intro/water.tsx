@@ -2,8 +2,9 @@
 
 import { useEffect, useRef } from 'react';
 import { usePortfolioTheme } from '@/context/theme-context';
-export function Water({fullPage=false}:{fullPage?:boolean}) {
-  const canvas = useRef<HTMLCanvasElement>(null);
+
+export function Water() {
+  const canvas=useRef<HTMLCanvasElement>(null);
   const {mode} = usePortfolioTheme();
 
   useEffect(() => {
@@ -18,7 +19,7 @@ export function Water({fullPage=false}:{fullPage?:boolean}) {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let w=0,h=0;
     let height:Float32Array, previous:Float32Array, frame:ImageData;
-    let visible=false, raf=0, last=0, time=0, lastDrop=0;
+    let visible=false, raf=0, last=0, time=0, lastDrop=0,scroll=0;
     const clamp=(x:number,max:number)=>Math.max(0,Math.min(x,max));
     const sine=Float32Array.from({length:1024},(_,i)=>Math.sin(i*Math.PI/512));
     const wave=(x:number)=>sine[(x*163)&1023];
@@ -42,7 +43,7 @@ export function Water({fullPage=false}:{fullPage?:boolean}) {
       const pixels=frame.data;
       for(let y=1;y<h-1;y++){
         const depth=y/h;
-        const phase=depth*21+time*.65;
+        const phase=depth*21+time*.65+scroll*3.4;
         const drift=wave(phase*.38)*2+time*.6;
         const row=y*w;
         for(let x=1;x<w-1;x++){
@@ -55,7 +56,7 @@ export function Water({fullPage=false}:{fullPage?:boolean}) {
           const a=wave(u*11+drift+wave(phase*.4))+wave(phase*.57+u*7-time*.74);
           const b=wave(phase+a*2+u*13-time)+wave(u*24+phase*.82+a*3+time);
           const glint=1/(1+100*(b+dy*4)*(b+dy*4));
-          const tint=Math.max(0,.4+a*.21+b*.13+glint*.6+dx*2+dy*2);
+          const tint=Math.max(0,.4+a*.21+b*.13+glint*.48+dx*2+dy*2);
           pixels[k]=dark?14+tint*44:255-tint*80;
           pixels[k+1]=dark?23+tint*87:255-tint*42;
           pixels[k+2]=dark?24+tint*80:235-tint*33;
@@ -70,7 +71,9 @@ export function Water({fullPage=false}:{fullPage?:boolean}) {
     const animate=(now:number)=>{
       raf=requestAnimationFrame(animate);
       if(now-last<32||!w) return;
-      time+=Math.min(64,now-last)/1000;
+      const elapsed=Math.min(64,now-last);
+      scroll+=(window.scrollY/window.innerHeight-scroll)*(1-Math.exp(-elapsed/115));
+      time+=elapsed/1000;
       last=now;
       if(time-lastDrop>2.8){
         lastDrop=time;
@@ -82,19 +85,22 @@ export function Water({fullPage=false}:{fullPage?:boolean}) {
       cancelAnimationFrame(raf);
       if(visible&&!reduced.matches) raf=requestAnimationFrame(animate);
     };
-    const resize=new ResizeObserver(()=>{
+    const fit=()=>{
       const {clientWidth:width,clientHeight:total}=surface;
       if(!width||!total) return;
-      const ratio=Math.min(2,devicePixelRatio,2100/width);
+      const ratio=Math.min(1.5,devicePixelRatio,1600/width);
+      if(w&&surface.width===Math.round(width*ratio)&&surface.height===Math.round(total*ratio))return;
       surface.width=Math.round(width*ratio);
       surface.height=Math.round(total*ratio);
-      w=buffer.width=Math.round(clamp(width*.5,570));
-      h=buffer.height=Math.round(clamp(total*.46,400));
+      w=buffer.width=Math.round(clamp(width*.5,460));
+      h=buffer.height=Math.round(clamp(total*.46,300));
       height=new Float32Array(w*h);
       previous=new Float32Array(w*h);
       frame=lake.createImageData(w,h);
       draw();
-    });
+    };
+    fit();
+    const resize=new ResizeObserver(fit);
     const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync();});
     observer.observe(surface);
     resize.observe(surface);
@@ -111,5 +117,5 @@ export function Water({fullPage=false}:{fullPage?:boolean}) {
     };
   },[mode]);
 
-  return <canvas aria-hidden="true" ref={canvas} className={fullPage?'site-water':'hero-water'}/>;
+  return <canvas aria-hidden="true" ref={canvas} className="site-water"/>;
 }

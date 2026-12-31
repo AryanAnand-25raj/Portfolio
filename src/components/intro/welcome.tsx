@@ -1,9 +1,9 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, ArrowDown, Moon, Sun, Mail } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useReducedMotion } from 'framer-motion';
+import { ArrowUpRight, ArrowDown, ArrowLeft, Moon, Sun, Mail } from 'lucide-react';
 import { faGithub } from '@fortawesome/free-brands-svg-icons/faGithub';
 import { faLinkedin } from '@fortawesome/free-brands-svg-icons/faLinkedin';
 import { faInstagram } from '@fortawesome/free-brands-svg-icons/faInstagram';
@@ -11,7 +11,7 @@ import { faThreads } from '@fortawesome/free-brands-svg-icons/faThreads';
 import { faXTwitter } from '@fortawesome/free-brands-svg-icons/faXTwitter';
 import { usePortfolioTheme } from '@/context/theme-context';
 import { PORTFOLIO_DATA } from '@/data/portfolio-data';
-import { advanceCamera, plate, ease, stops, roomIndex, roomStop } from './camera-path';
+import { advanceCamera, plate, ease, roomIndex, roomStop, scrollEnd, tourTarget, homeArrival, homeBlend } from './camera-path';
 import { LakeFallback } from './lake-fallback';
 import './welcome.css';
 
@@ -71,7 +71,7 @@ function ContactRoom({room,go}:{room:number;go:(to:number)=>void}){
   </>;
 }
 
-function Lake({dark,progress,attention,room}:{dark:boolean;room:number;attention:{current:number};progress:{current:number}}){
+function Lake({dark,progress,room,outdoors}:{dark:boolean;room:number;outdoors:boolean;progress:{current:number}}){
   const ref=useRef<HTMLCanvasElement>(null);
   const theme=useRef(dark);
   const setTheme=useRef<((next:boolean)=>void)|null>(null);
@@ -85,26 +85,38 @@ function Lake({dark,progress,attention,room}:{dark:boolean;room:number;attention
     const stage=canvas.parentElement!;
     const viewport=stage.parentElement!;
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-    const image=new window.Image();
-    const initial=theme.current;
-    image.src=plate(initial);
     let rendered=-1,warmup=0;
-    let disposed=false,raf=0,last=0,time=0;
+    let disposed=false,raf=0,last=0,time=0,restoring=false;
     let scene:ReturnType<typeof import('./landscape').lakeScene>;
+    // Spread the six independent exhibits over idle periods. A room can
+    // still build itself on demand when a visitor jumps ahead.
+    function prepare(){
+      warmup=0;
+      if(disposed||!scene||document.hidden)return;
+      if(scene.prepareRoom())queueRoom();
+    }
+    function queueRoom(){
+      if(typeof window.requestIdleCallback==='function')warmup=window.requestIdleCallback(prepare,{timeout:750});
+      else warmup=window.setTimeout(prepare,135);
+    }
+    function cancelRoom(){
+      if(typeof window.cancelIdleCallback==='function')window.cancelIdleCallback(warmup);
+      else window.clearTimeout(warmup);
+      warmup=0;
+    }
     function frame(now:number){
       raf=0;
-      if(!scene?.ready||disposed||document.hidden)return;
+      if(!scene||disposed||document.hidden)return;
       if(progress.current!==rendered||now-last>=32||reduce.matches){
         rendered=progress.current;
         const dt=Math.min(70,now-last);
         if(!reduce.matches)time+=dt/1000;
         last=now;
-        scene.draw(rendered,time,attention.current,dt,reduce.matches);
+        try {scene.draw(rendered,time,dt,reduce.matches);} catch {lost();return;}
         if(canvas.style.opacity!=='1'){
           canvas.style.opacity='1';
           setReady(true);
-          // Warm up materials before the camera reaches the house.
-          warmup=requestAnimationFrame(()=>{if(!disposed)scene?.prepareRoom();});
+          queueRoom();
         }
       }
       if(!reduce.matches)schedule();
@@ -114,7 +126,10 @@ function Lake({dark,progress,attention,room}:{dark:boolean;room:number;attention
       if(!reduce.matches)scene?.ripple(e.clientX/canvas.clientWidth,e.clientY/canvas.clientHeight);
     }
     const observer=new ResizeObserver(()=>{scene?.resize();schedule();});
-    function lost(){
+    function lost(event?:Event){
+      event?.preventDefault();
+      cancelRoom();
+      observer.disconnect();
       if(!disposed)setReady(false);
       if(setTheme.current===scene?.setTheme)setTheme.current=null;
       canvas.style.opacity='0';
@@ -123,42 +138,69 @@ function Lake({dark,progress,attention,room}:{dark:boolean;room:number;attention
       scene?.dispose();
       scene=undefined;
     }
-    Promise.all([import('./landscape'),image.decode()]).then(([{lakeScene}])=>{
-      if(disposed)return;
-      scene=lakeScene(canvas,image,initial,schedule);
-      if(!scene)return;
-      setTheme.current=scene.setTheme;
-      scene.setTheme(theme.current);
-      scene.resize();
-      observer.observe(canvas);
-      schedule();
-    }).catch(lost);
+    async function start(){
+      if(restoring||scene||disposed||document.hidden)return;
+      restoring=true;
+      try{
+        const initial=theme.current;
+        const image=new window.Image();
+        image.decoding='async';
+        image.src=plate(initial);
+        const [{lakeScene}]=await Promise.all([import('./landscape'),image.decode()]);
+        if(disposed)return;
+        scene=lakeScene(canvas,image,initial,schedule);
+        if(!scene)return;
+        setTheme.current=scene.setTheme;
+        scene.setTheme(theme.current);
+        scene.resize();
+        observer.observe(canvas);
+        schedule();
+      }catch{lost();}finally{restoring=false;}
+    }
+    function resume(){
+      if(document.hidden)return;
+      if(!scene)void start();
+      else {
+        rendered=-1;
+        if(!warmup&&canvas.style.opacity==='1')queueRoom();
+        schedule();
+      }
+    }
+    // Let the theme provider restore the saved preference before requesting
+    // the 4K sky. Strict Mode may also have unmounted this effect by then.
+    const startup=requestAnimationFrame(()=>void start());
     canvas.addEventListener('webglcontextlost',lost);
+    canvas.addEventListener('webglcontextrestored',start);
+    window.addEventListener('pageshow',resume);
     viewport.addEventListener('scroll',schedule,{passive:true});
     stage.addEventListener('pointermove',interact);
     stage.addEventListener('pointerdown',interact);
-    document.addEventListener('visibilitychange',schedule);
+    document.addEventListener('visibilitychange',resume);
     reduce.addEventListener('change',schedule);
     return ()=>{
       disposed=true;
-      cancelAnimationFrame(warmup);
+      cancelAnimationFrame(startup);
+      window.removeEventListener('pageshow',resume);
+      canvas.removeEventListener('webglcontextrestored',start);
       canvas.removeEventListener('webglcontextlost',lost);
       viewport.removeEventListener('scroll',schedule);
       stage.removeEventListener('pointermove',interact);
       stage.removeEventListener('pointerdown',interact);
-      document.removeEventListener('visibilitychange',schedule);
+      document.removeEventListener('visibilitychange',resume);
       reduce.removeEventListener('change',schedule);
       observer.disconnect();
       lost();
     };
-  },[progress,attention]);
+  },[progress]);
   return <>
-    {!ready&&<LakeFallback dark={dark} room={room}/>}
+    {!ready&&<LakeFallback dark={dark} room={room} outdoors={outdoors}/>}
     <canvas ref={ref} aria-hidden="true" className="lake-view"/>
   </>;
 }
 
-export function Welcome({open,enter}:{open:boolean;enter:()=>void}){
+export type TourStage='welcome'|'lake'|'home'|'skipped';
+
+export function Welcome({setStage}:{setStage:(stage:TourStage)=>void}){
   const {mode,setMode}=usePortfolioTheme();
   const reduce=useReducedMotion();
   const viewport=useRef<HTMLElement>(null);
@@ -167,37 +209,14 @@ export function Welcome({open,enter}:{open:boolean;enter:()=>void}){
   const glide=useRef(0);
   const range=useRef(0);
   const velocityRef=useRef(0);
-  const attention=useRef(1);
   const last=useRef(0);
   const [index,setIndex]=useState(0);
-  const [done,setDone]=useState(false);
+  const [leaving,setLeaving]=useState(false);
   const [room,setRoom]=useState(0);
   const chapter=chapters[index];
-  useEffect(()=>{
-    viewport.current?.focus({preventScroll:true});
-    const node=viewport.current;
-    if(!node)return;
-    function restorePosition(){
-      if(!node)return;
-      const distance=node.scrollHeight-node.clientHeight;
-      if(distance===range.current)return;
-      range.current=distance;
-      node.scrollTop=target.current*distance;
-    }
-    restorePosition();
-    const size=new ResizeObserver(restorePosition);
-    size.observe(node);
-    window.addEventListener('resize',restorePosition);
-    return ()=>{
-      window.removeEventListener('resize',restorePosition);
-      size.disconnect();
-      cancelAnimationFrame(glide.current);
-    };
-  },[]);
-
   // Native scrolling owns the target. A time-based damper absorbs wheel steps
   // and short touch flings without introducing different paths at 60 and 120 Hz.
-  function follow(now:number){
+  const follow=useCallback(function advance(now:number){
     const el=viewport.current;
     glide.current=0;
     if(!el)return;
@@ -207,74 +226,109 @@ export function Welcome({open,enter}:{open:boolean;enter:()=>void}){
     last.current=now;
     const {p,velocity,settled}=advanceCamera(progress.current,velocityRef.current,target.current,dt,!!reduce);
     velocityRef.current=velocity;
-    // For a multi-room swipe, keep looking along the passage. Ease back
-    // into the alcove turn for the last bay instead of whipping side to side.
-    const focus=1-ease(Math.abs(target.current-p),.066,.168);
-    attention.current=settled?1:focus+(attention.current-focus)*Math.exp(-dt/92);
     progress.current=p;
-    el.style.setProperty('--journey',String(p));
-    el.style.setProperty('--story',String(1-ease(p,.314,.358)+ease(p,.398,.441)));
-    setIndex(p>=.387?4:p>=.235?3:p>=.135?2:p>=.045?1:0);
+    el.style.setProperty('--journey',String(Math.min(p/scrollEnd,1)));
+    const blend=homeBlend(p);
+    el.style.opacity=String(1-blend);
+    el.style.setProperty('--mist',String(4*blend*(1-blend)));
+    setStage(p>=homeArrival-.0005?'home':p>.91?'lake':'welcome');
+    // Keep contact details legible even if the user stops at the threshold.
+    el.style.setProperty('--story',String(p>=.4?1-ease(p,.869,.88):1-ease(p,.314,.358)));
+    setIndex(p>=.4?4:p>=.235?3:p>=.135?2:p>=.045?1:0);
     setRoom(roomIndex(p));
-    setDone(p>=.998);
-    if(!settled)glide.current=requestAnimationFrame(follow);
-  }
+    setLeaving(p>=.88);
+
+    if(!settled)glide.current=requestAnimationFrame(advance);
+  },[reduce,setStage]);
+
+  const track=useCallback((to:number)=>{
+    target.current=tourTarget(to);
+    if(glide.current)return;
+    last.current=performance.now()-16;
+    if(reduce)follow(performance.now());
+    else glide.current=requestAnimationFrame(follow);
+  },[follow,reduce]);
+
+  useEffect(()=>{
+    viewport.current?.focus({preventScroll:true});
+    const node=viewport.current;
+    if(!node)return;
+    function restorePosition(){
+      if(!node)return;
+      const distance=node.scrollHeight-node.clientHeight;
+      if(distance===range.current)return;
+      if(!range.current&&distance>0&&node.scrollTop>0){
+        // Scroll may have started on the server-rendered poster before hydration.
+        range.current=distance;
+        track(node.scrollTop/distance);
+        return;
+      }
+      range.current=distance;
+      node.scrollTop=Math.min(target.current/scrollEnd,1)*distance;
+    }
+    restorePosition();
+    if(target.current!==progress.current)track(target.current/scrollEnd);
+    const size=new ResizeObserver(restorePosition);
+    size.observe(node);
+    // The small viewport unit can change independently of the dynamic
+    // viewport when a phone rotates or the browser chrome changes.
+    size.observe(node.lastElementChild!);
+    window.addEventListener('resize',restorePosition);
+    return ()=>{
+      window.removeEventListener('resize',restorePosition);
+      size.disconnect();
+      cancelAnimationFrame(glide.current);
+      glide.current=0;
+    };
+  },[track]);
 
   function go(to:number){
     const el=viewport.current;
     if(!el)return;
     // Set the native destination once. The same camera damper handles both
     // direct selection and wheel input, so a gesture can take over immediately.
-    el.scrollTo({top:(el.scrollHeight-el.clientHeight)*to,behavior:'instant'});
+    range.current=el.scrollHeight-el.clientHeight;
+    el.scrollTo({top:range.current*to/scrollEnd,behavior:'instant'});
+    track(to/scrollEnd);
   }
-  function finish(){enter();}
-  return <AnimatePresence>
-    {!open&&<motion.section ref={viewport} className="lake-welcome" tabIndex={0}
+  return <section ref={viewport} className="lake-welcome" tabIndex={0}
       aria-label="Welcome to Aryan’s portfolio"
       onScroll={e=>{
         const el=e.currentTarget;
-        // Resize can emit scroll before ResizeObserver restores the old fraction.
-        if(!range.current||el.scrollHeight-el.clientHeight!==range.current)return;
-        const p=Math.max(0,Math.min(1,el.scrollTop/range.current));
-        target.current=p;
-        if(!glide.current){
-          last.current=performance.now()-16;
-          if(reduce)follow(performance.now());
-          else glide.current=requestAnimationFrame(follow);
-        }
-      }}
-      exit={reduce?{opacity:0}:{opacity:0,scale:1.045}} transition={{duration:reduce?0:.5}}>
-      <div className="lake-stage" data-chapter={chapter.label}>
-        <Lake room={index===4?room:-1} dark={mode==='dark'} progress={progress} attention={attention}/>
+        // A resize may clamp scrollTop before ResizeObserver runs. Preserve
+        // the logical destination until the runway has been remeasured.
+        if(!range.current||range.current!==el.scrollHeight-el.clientHeight)return;
+        track(el.scrollTop>=range.current-1?1:el.scrollTop/range.current);
+      }}>
+      <div className="lake-stage" data-chapter={leaving?'Mountains':chapter.label}>
+        <Lake room={index===4?room:-1} outdoors={leaving} dark={mode==='dark'} progress={progress}/>
         <div className="lake-header">
-          <div className="lake-brand"><Image src="/favicon.svg" alt="" width={34} height={34}/>Aryan Anand</div>
+          <div className="lake-brand"><Image src={PORTFOLIO_DATA.personal.avatarCutout} alt="" width={896} height={1096} sizes="40px" priority/>Aryan Anand</div>
           <button type="button" className="lake-theme" onClick={()=>setMode(mode==='dark'?'light':'dark','scene')} aria-label={'Switch to '+(mode==='dark'?'light':'dark')+' mode'}>
             {mode==='dark'?<Sun/>:<Moon/>}
           </button>
-          <button className="lake-skip" type="button" onClick={finish}>Skip to portfolio <ArrowUpRight/></button>
+          <button className="lake-skip" type="button" onClick={()=>setStage('skipped')}>Skip to portfolio <ArrowUpRight/></button>
         </div>
-        <div className="lake-story" aria-live="polite" aria-atomic="true">
+        {!leaving&&<div className="lake-story" aria-live="polite" aria-atomic="true">
           {index===4?<ContactRoom room={room} go={go}/>:<div key={chapter.label}>
             <p className="lake-kicker">{chapter.kicker}</p>
             <h1><span><b>{chapter.first}</b></span>{' '}<span><b>{chapter.second}<i>.</i></b></span></h1>
             <p className="lake-copy">{chapter.copy}</p>
           </div>}
-        </div>
+        </div>}
         <div className="lake-controls">
-          <nav aria-label="Welcome chapters">
-            {chapters.map(({label},i)=><button key={label} type="button"
-              aria-current={index===i?'step':undefined} onClick={()=>go(stops[i])}>
-              <span>0{i+1}</span>{label}
-            </button>)}
-          </nav>
+          {leaving&&<button type="button" className="lake-return" onClick={()=>go(roomStop(5))}>
+            <ArrowLeft/> Back to rooms
+          </button>}
           <div className="lake-next">
-            {done?<button className="glow-action" type="button" onClick={finish}>
-              Open portfolio <ArrowUpRight/>
+            {leaving?<span>Scroll to Home <ArrowDown/></span>:index===4?<button type="button" className="room-next"
+              onClick={()=>go(room===5?1:roomStop(room+1))}>
+              {room===5?'To the mountains':rooms[room+1].name} <ArrowDown/>
             </button>:<span>Scroll to explore <ArrowDown/></span>}
           </div>
         </div>
         <div className="lake-progress" aria-hidden="true"/>
       </div>
-    </motion.section>}
-  </AnimatePresence>;
+      <div className="lake-runway" style={{height:1250*scrollEnd+'svh'}} aria-hidden="true"/>
+    </section>;
 }

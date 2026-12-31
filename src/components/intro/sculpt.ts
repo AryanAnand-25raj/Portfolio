@@ -6,7 +6,8 @@ import {
 export type XYZ=[number,number,number];
 export const tau=2*Math.PI;
 export const sides=[-1,1];
-export const originals=['armory','tea','maple','silk','moon','desk'];
+import {originals} from './camera-path';
+export {originals};
 const finishes={
   brass:[.38,.83,0], steel:[.47,.63,0], lacquer:[.36,.23,0], clay:[.43,.06,0],
   bark:[.91,0,1], stone:[.77,0,1], silk:[.72,0,2], paper:[.93,0,2],

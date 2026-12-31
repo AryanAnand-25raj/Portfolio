@@ -41,6 +41,7 @@ export function Footer(){
     <div aria-hidden="true" className="text-center text-[min(15vw,11rem)] font-bold tracking-[-.07em] leading-tight my-10">{name}</div>
     <div className="flex flex-wrap items-center justify-end gap-4 text-sm">
       <span className="mr-auto">© {name} {new Date().getFullYear()}</span>
+      <a href="/assets/residence/credits.txt" target="_blank" rel="noopener noreferrer">Photo credits</a>
       <a href="#home">Back to top ↑</a>
       <a href={socials.github} aria-label="GitHub"><Github/></a>
       <a href={socials.linkedin} aria-label="LinkedIn"><Linkedin/></a>

@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import Image from 'next/image';
+import { PORTFOLIO_DATA } from '@/data/portfolio-data';
 import { motion, useScroll, useSpring, useReducedMotion } from 'framer-motion';
 import {
   Home,
@@ -30,7 +32,7 @@ const NAV_SEGMENTS: NavSegment[] = [
   { id: 'journey', label: 'Journey', icon: GitCommit },
 ];
 
-export function IosNavbar({fullWater,toggleWater}:{fullWater:boolean;toggleWater:()=>void}) {
+export function IosNavbar({homeWater,toggleWater}:{homeWater:boolean;toggleWater:()=>void}) {
   const { mode, toggleMode } = usePortfolioTheme();
   const [activeSection, setActiveSection] = useState('home');
   const [dockIndex,setDockIndex]=useState(-1);
@@ -157,7 +159,7 @@ export function IosNavbar({fullWater,toggleWater}:{fullWater:boolean;toggleWater
 
     navApi?.addEventListener('navigate', handleNavigateApi);
     processScroll();
-    handleHashNavigation();
+    // HomePage already positions the requested section when the tour closes.
 
     return () => {
       disposed = true;
@@ -207,8 +209,8 @@ export function IosNavbar({fullWater,toggleWater}:{fullWater:boolean;toggleWater
   };
 
   const waterButton = <button type="button" onClick={toggleWater}
-    aria-label="Water across the whole portfolio" aria-pressed={fullWater}
-    title={fullWater ? 'Use water on the home section only' : 'Apply water across the whole portfolio'}
+    aria-label="Water animation on Home" aria-pressed={homeWater}
+    title={homeWater ? 'Turn off water on Home' : 'Turn on water on Home'}
     className="water-switch pointer-events-auto">
     <Waves size={17}/><span className="hidden lg:inline">Water</span>
   </button>;
@@ -238,7 +240,10 @@ export function IosNavbar({fullWater,toggleWater}:{fullWater:boolean;toggleWater
               : 'border-hairline bg-nav-surface/85 shadow-surface-sm scale-100'
           )}
         >
-          <a href="#home" className="hidden xl:inline-flex items-center px-3 font-serif text-xl tracking-tight" aria-label="Aryan Anand">AA</a>
+          <a href="#home" className="hidden xl:inline-flex items-center px-2" aria-label="Aryan Anand">
+            <Image src={PORTFOLIO_DATA.personal.avatarCutout} alt="" width={896} height={1096}
+              sizes="32px" className="size-8 rounded-full bg-[var(--wash)] object-cover object-top"/>
+          </a>
           {NAV_SEGMENTS.map((segment) => {
             const isActive = activeSection === segment.id;
             return (
@@ -297,13 +302,13 @@ export function IosNavbar({fullWater,toggleWater}:{fullWater:boolean;toggleWater
         onPointerUp={e=>{if(e.pointerType!=='mouse')setDockIndex(-1);}}>
         {[
           ...NAV_SEGMENTS.map(({id,label,icon})=>({id,label,icon,action:()=>scrollToElement(id)})),
-          {id:'water',label:'Water across the whole portfolio',icon:Waves,action:toggleWater},
+          {id:'water',label:'Water animation on Home',icon:Waves,action:toggleWater},
           {id:'theme',label:mode==='dark'?'Use light mode':'Use dark mode',icon:mode==='dark'?Sun:Moon,action:toggleMode},
         ].map(({id,label,icon:Icon,action},index)=>{
           const lift=reduced||dockIndex<0?0:Math.exp(-.94*(index-dockIndex)**2);
           return <button key={id} type="button" aria-label={label} title={label}
             aria-current={activeSection===id?'location':undefined}
-            aria-pressed={id==='water'?fullWater:undefined}
+            aria-pressed={id==='water'?homeWater:undefined}
             onPointerEnter={()=>setDockIndex(index)} onPointerDown={()=>setDockIndex(index)}
             onFocus={e=>{if(e.target.matches(':focus-visible'))setDockIndex(index);}}
             onBlur={()=>setDockIndex(-1)} onClick={action}>

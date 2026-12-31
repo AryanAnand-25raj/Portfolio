@@ -1,8 +1,8 @@
 import {
   BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh,
-  Color, MeshStandardMaterial, PointLight, SpotLight, type Scene, type TextureLoader
+  Color, MeshStandardMaterial, PointLight, SpotLight, type Scene, TextureLoader, LoadingManager
 } from 'three';
-import { bay, ease, entrance, type cameraPath } from './camera-path';
+import { bay, ease, entrance, rearDoor, type cameraPath } from './camera-path';
 import { exhibit, palettes } from './exhibits';
 import { type Build, cedar, gold, ink, red, workshop } from './joinery';
 
@@ -115,14 +115,22 @@ function lantern(build:Build,parent:Group,x:number,z:number){
   return lamp.bake();
 }
 
-function doorway(build:Build,parent:Group,accent:number){
+function doorway(build:Build,parent:Group,accent:number,index:number){
   return sides.map(s=>{
     const door=build(parent);
     const p=door.part;
     p('box','wood',accent,0,32,0,26,64,1.5);
     p('box','screen',0xb57b58,0,36,1,23,47,.45);
-    for(let i=-4;i<=4;i++)p('box','wood',ink,i*2.8,36,1.4,.45,48,.4);
-    for(let i=0;i<=10;i++)p('box','wood',ink,0,12.5+i*4.7,1.5,24,.49,.48);
+    const columns=[8,6,4,8,6,5,4][index],rows=[10,4,8,5,6,9,4][index];
+    for(let i=0;i<=columns;i++)p('box','wood',ink,22.6*(i/columns-.5),36,1.4,.45,48,.4);
+    for(let i=0;i<=rows;i++)p('box','wood',ink,0,12.5+i*47/rows,1.5,24,.49,.48);
+    if(index===2||index===3||index===6){
+      for(let j=0;j<rows;j++)for(let k=0;k<columns;k++){
+        const x=22.6*(k/columns-.5),y=12.5+j*47/rows;
+        const up=(j+k)%2===0;
+        door.beam(accent,x,up?y:y+47/rows,1.58,x+22.6/columns,up?y+47/rows:y,1.58,.21,'wood',true);
+      }
+    }
     for(const edge of sides)p('box','metal',gold,edge*12.35,32,1,.22,63,.4);
     for(const y of [5,11,61])p('box','metal',gold,0,y,1,25,.42,.4);
     p('box','wood',ink,-s*10,27,2,3,12,.8);
@@ -131,7 +139,7 @@ function doorway(build:Build,parent:Group,accent:number){
   });
 }
 
-function hall(build:Build,house:Group,index:number,material:MeshStandardMaterial){
+function hall(build:Build,house:Group,index:number,material:()=>MeshStandardMaterial){
   const z=entrance-index*bay;
   const {part:p,bake,root}=build(house,0,0,z);
   const [accent]=palettes[index];
@@ -141,9 +149,12 @@ function hall(build:Build,house:Group,index:number,material:MeshStandardMaterial
   const portal=new Group();
   portal.position.z=z;
   house.add(portal);
-  const doors=doorway(build,portal,accent);
+  const doors=doorway(build,portal,accent,index);
   const lamps=sides.map(s=>lantern(build,index===0?portal:root,(index===0?35:87)*s,index===0?32:-97));
-  const display=exhibit(build,root,index,material);
+  // The entrance needs the sliding frame, but loading and sculpting the
+  // exhibit can wait until after the first frame.
+  let display:ReturnType<typeof exhibit>|undefined;
+  const prepare=()=>display??=exhibit(build,root,index,material());
   p('box','wood',0x462a24,0,71,-76,214,3,152);
   for(let i=-10;i<=10;i++)p('box','wood',ink,i*10,68,-76,1.35,3,152);
   for(let i=0;i<6;i++)p('box','wood',cedar,0,65,-i*26,211,5,4);
@@ -162,7 +173,18 @@ function hall(build:Build,house:Group,index:number,material:MeshStandardMaterial
       p('post','metal',gold,97*s,5,a+17,2.8,1.25,2.8);
     }
     p('box','wood',accent,66*s,34,-149,80,68,3);
-    for(let j=0;j<25;j++)p('box','wood',ink,s*(27+j*3.1),34,-147,.83,65,1);
+    // Different rhythms of light and dark timber in each room. The return
+    // walls are visible as the camera turns from the exhibit to the doors.
+    const count=[25,12,9,18,7,15][index];
+    for(let j=0;j<count;j++){
+      const x=s*(30+j*65/count);
+      if(index===1||index===4)p('box','screen',accent,x,36,-147,48/count,39,.55);
+      p('box','wood',ink,x,34,-146,.83,65,1);
+      if(index===3)p('box','wood',j%2?0x4e2737:0x7c4842,x,38,-145,2.45,39,1.2);
+    }
+    if(index===2||index===5){
+      for(let j=0;j<6;j++)p('box','wood',ink,s*62,15+j*8,-145,68,.72,1);
+    }
     for(const x of [26,91]){
       p('post','wood',cedar,s*x,33,-142,2,66,2);
       for(const y of [3,59])p('post','metal',gold,s*x,y,-142,2.2,1.5,2.2);
@@ -172,7 +194,8 @@ function hall(build:Build,house:Group,index:number,material:MeshStandardMaterial
     p('box','metal',gold,66*s,12,-144,79,.54,2);
   }
   p('box','wood',accent,0,65,-149,211,8,4);
-  if(last)p('box','wood',cedar,0,30,-150,56,64,3);
+  const exit=last?doorway(build,root,cedar,index+1):[];
+  for(const panel of exit)panel.position.z=-bay;
   // Layered lintels, recessed ceiling coffers and bronze nail covers.
   for(let j=0;j<4;j++){
     p('box','wood',cedar,0,61+j*1.4,-145+j*1.8,210,1,2);
@@ -185,26 +208,60 @@ function hall(build:Build,house:Group,index:number,material:MeshStandardMaterial
     }
   }
   bake();
-  return {update(eye:number,t:number,phone:number,night:number){
+  return {prepare,update(eye:number,t:number,phone:number,night:number){
     const distance=eye-z;
     portal.visible=(index===0||distance<bay+94)&&distance>-6;
     root.visible=distance<94&&distance>-bay-4;
     if(!root.visible&&!portal.visible)return;
-    const open=ease(91-distance,0,81);
+    const open=ease(91-distance,0,76);
     doors.forEach((door,i)=>{door.position.x=sides[i]*(13+26*open);});
+    for(let i=0;i<exit.length;i++)exit[i].position.x=sides[i]*(13+26*ease(91-distance-bay,0,76));
     if(!root.visible&&index!==0)return;
     lamps.forEach((lamp,i)=>{lamp.rotation.z=.056*Math.sin(t*1.28+index+i);});
-    display(t,phone,night);
+    if(root.visible)prepare()(t,phone,night);
   }};
 }
 
-export function residence(scene:Scene,loader:TextureLoader){
+// The rear threshold opens onto a timber landing over the water.
+function landing(build:Build,house:Group){
+  const {root,part,bake}=build(house,0,0,rearDoor);
+  for(const side of sides){
+    for(let i=0;i<5;i++){
+      const z=-12-i*23;
+      part('post','wood',cedar,side*34,8,z,1.55,16,1.55);
+      part('post','brass',gold,side*34,16,z,1.8,1.3,1.8);
+      for(const y of [2,10])part('post','metal',ink,side*34,y,z,1.7,1,1.7);
+      if(i%2===0){
+        part('box','wood',ink,side*34,17,z,7,1,7);
+        part('box','paper',0xffcd87,side*34,21,z,5,7,5);
+        for(const dx of sides)for(const dz of sides)
+          part('box','wood',ink,side*34+dx*2.55,21,z+dz*2.55,.44,7,.44);
+        part('box','wood',ink,side*34,25,z,7.5,1,7.5);
+        part('cone','metal',ink,side*34,27,z,5,3,5);
+        part('ball','brass',gold,side*34,29,z,.78,1,.78);
+      }
+    }
+    for(const y of [6,13])part('box','wood',red,side*34,y,-58,2,1.4,96);
+    part('box','brass',gold,side*34,13.77,-58,1.9,.14,96);
+  }
+  bake();
+  return root;
+}
+
+export function residence(scene:Scene,loader:TextureLoader,redraw:()=>void){
   const {build,dispose,oak,light}=workshop(loader);
   const house=new Group();
   scene.add(house);
   const exterior=facade(build,house);
-  const art=craftMaterials(loader);
-  const halls=palettes.map((_,i)=>hall(build,house,i,art.materials[i]));
+  const deck=landing(build,house);
+  let art:ReturnType<typeof craftMaterials>|undefined;
+  const gallery=()=>art??=craftMaterials(new TextureLoader(new LoadingManager(redraw)));
+  const halls=palettes.map((_,i)=>hall(build,house,i,()=>gallery().materials[i]));
+  let pending=0;
+  function prepareNext(){
+    halls[pending++]?.prepare();
+    return pending<halls.length;
+  }
   const key=new PointLight(0xffb672,0,138);
   const fill=new PointLight(0xffb672,0,125);
   const moonlight=new Color(0x8eaad4),lantern=new Color(0xffd9ae);
@@ -217,11 +274,11 @@ export function residence(scene:Scene,loader:TextureLoader){
   spot.shadow.normalBias=.055;
   spot.shadow.radius=2;
   scene.add(key,fill,spot,spot.target);
-  return {oak,dispose(){art.dispose();dispose();spot.dispose();},update({z,phone}:ReturnType<typeof cameraPath>,t:number,night:number){
-    art.clock.value=t;
-    art.nightMode.value=night;
+  return {oak,prepareNext,dispose(){art?.dispose();dispose();spot.dispose();},update({z,phone}:ReturnType<typeof cameraPath>,t:number,night:number){
+    if(art){art.clock.value=t;art.nightMode.value=night;}
     light(night);
     exterior.visible=z>entrance-10;
+    deck.visible=z<rearDoor+94;
     for(const hall of halls)hall.update(z,t,phone,night);
     const phase=Math.max(0,Math.min(halls.length-1,(entrance-z-34+24*phone)/bay));
     const i=Math.floor(phase);

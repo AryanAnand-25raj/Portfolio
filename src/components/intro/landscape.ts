@@ -4,7 +4,8 @@ import {
   WebGLRenderer, WebGLRenderTarget, type Material, type BufferGeometry
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { cameraPath,ease,plate } from './camera-path';
+import { mountains } from './mountains';
+import { cameraPath,ease,plate,rearDoor } from './camera-path';
 import { buildGate } from './gate';
 import { residence } from './residence';
 import { wildlife } from './birds';
@@ -29,7 +30,7 @@ const fragmentShader=`
   uniform vec4 plate, eye;
   uniform float shift, horizon, time, progress, night, aspect;
   uniform vec2 pointer;
-  uniform float ripple, lens, valleyLod;
+  uniform float ripple, lens, valleyLod, outside, rear;
   float hash(vec2 q) {
     vec3 p = fract(vec3(q.xyx)*.1031);
     p+=dot(p,p.yzx+33.33);
@@ -55,20 +56,37 @@ const fragmentShader=`
   vec3 lake(vec2 uv) {
     float d=max(0.,horizon-uv.y);
     vec2 q=vec2(uv.x*aspect,uv.y);
-    vec2 plane=q*vec2(23.,370.)/(1.+d*2.7);
+    // Anchor the ripples to the water as the camera moves across it.
+    float distanceToWater=eye.y/(lens*max(d,.012));
+    vec2 surface=eye.xz+distanceToWater*vec2((uv.x-shift)*aspect*lens,-1.);
+    vec2 plane=mix(q*vec2(23.,370.)/(1.+d*2.7),surface*vec2(.107,.48),outside);
     float t=time*.59;
     float s=noise(plane+vec2(t,t*.5))-.5;
     s+=.55*(noise(plane*2.17-vec2(t*1.3,t))-.5);
-    s+=.21*sin(plane.y*4.+sin(q.x*94.+t)+t*3.);
+    s+=.21*sin(plane.y*4.+sin(plane.x*3.+t)+t*3.);
+    s*=mix(1.,smoothstep(.015,.123,d),outside);
     float r=length((uv-pointer)*vec2(aspect,2.4));
     s+=sin(118.*r-14.*ripple)*exp(-abs(r-ripple*.17)*29.-ripple*1.4);
-    vec2 delta=vec2(s*.012,s*.10)*(.026+d)*smoothstep(0.,.006,d);
+    vec2 delta=vec2(.012,.10)*s*(.026+d)*smoothstep(0.,.006,d);
+    delta*=mix(vec2(1.),vec2(.48,.36),outside);
     vec2 reflected=vec2(uv.x,2.*horizon-uv.y)+delta;
     vec4 mirror=texture2D(mirrorMap,vec2(uv.x,1.-uv.y)+delta);
     vec3 c=mix(shore(reflected),mirror.rgb,mirror.a);
+    // Blend a second, shorter ripple into the distant reflection. Do not
+    // change the undistorted contact line at the base of the trees.
+    if(outside>.0 && mirror.a>.995){
+      vec2 secondary=vec2(uv.x,1.-uv.y)-delta*.38;
+      vec4 bounce=texture2D(mirrorMap,secondary);
+      c=mix(c,bounce.rgb,.22*outside*bounce.a*smoothstep(.04,.21,d));
+    }
     float fresnel=1.-.14*smoothstep(0.,.012,d)-.54*smoothstep(0.,.41,d);
+    vec2 ray=vec2((uv.x-shift)*aspect,d)*lens;
+    float grazing=ray.y*inversesqrt(1.+dot(ray,ray));
+    fresnel=mix(fresnel,.39+.59*pow(1.-grazing,5.),outside);
     vec3 base=mix(vec3(.032,.069,.083),vec3(.005,.014,.025),night);
-    return c*fresnel+base*(1.-fresnel)+pow(max(0.,s),7.)*.29;
+    // Bright reflected sky and snow break up into glints on the wave crests.
+    float glint=smoothstep(.21,.72,max(c.r,max(c.g,c.b)))*smoothstep(.31,.73,s);
+    return c*(fresnel+.34*glint)+base*(1.-fresnel)+pow(max(0.,s),7.)*.11;
   }
   void main() {
     vec2 uv=vUv;
@@ -85,7 +103,9 @@ const fragmentShader=`
         float side=(uv.x-shift)*lens*aspect;
         float c=cos(eye.w),s=sin(eye.w);
         vec2 ground=eye.xz+depth*vec2(side*c+s,side*s-c);
-        if(ground.y<-358. && abs(ground.x)<124.){
+        bool floorInside=ground.y<-358. && ground.y>=rear && abs(ground.x)<124.;
+        bool onDock=ground.y<rear && ground.y>rear-111. && abs(ground.x)<38.;
+        if(floorInside||onDock){
           vec2 board=ground*vec2(.14,.012);
           board.y+=hash(vec2(floor(board.x),.4));
           vec2 seam=abs(fract(board)-.5);
@@ -118,12 +138,13 @@ const fragmentShader=`
     // Soft highlight roll-off, cool shadows and warm lantern highlights.
     color*=mix(vec3(1.06,1.01,.94),vec3(.97,1.01,1.09),night);
     color*=1.-.40*dot(uv-.5,uv-.5);
-    float indoors=smoothstep(.31,.425,progress);
+    float indoors=smoothstep(.31,.425,progress)*(1.-outside);
     vec3 film=(color*(2.51*color+.03))/(color*(2.43*color+.59)+.14);
     color=mix(color/(1.+color*.53),film,.61*indoors);
     vec3 low=vec3(.0016,.0029,.0051)*exp(-color*10.);
     vec3 highlights=smoothstep(vec3(.12),vec3(.88),color);
     color+=indoors*(low+highlights*vec3(.024,.006,-.008));
+    color+=outside*(low*.67+highlights*mix(vec3(.046,.018,-.005),vec3(.009,.018,.04),night));
     color=pow(max(vec3(0.),color),vec3(.97));
     // Subtle dithering avoids visible steps in large low-light gradients.
     color+=vec3((hash(gl_FragCoord.xy)-.5)*.002);
@@ -164,11 +185,12 @@ export function lakeScene(canvas:HTMLCanvasElement,image:HTMLImageElement,dark:b
   matte.colorSpace=SRGBColorSpace;
   matte.minFilter=LinearMipmapLinearFilter;
   matte.needsUpdate=true;
-  // Do not expose partially textured architecture on the first frame.
-  let ready=false,disposed=false;
-  const manager=new LoadingManager(()=>{ready=true;redraw();});
-  const house=residence(scene,new TextureLoader(manager));
+  let disposed=false;
+  const manager=new LoadingManager(undefined,redraw);
+  const house=residence(scene,new TextureLoader(manager),redraw);
+  let peaks:ReturnType<typeof mountains>|undefined;
   const uniforms={
+    outside:{value:0},rear:{value:rearDoor},
     oakMap:{value:house.oak.map},normalMap:{value:house.oak.normalMap},roughMap:{value:house.oak.roughnessMap},
     bloomMap:{value:bloom.texture},viewMap:{value:view.texture},mirrorMap:{value:mirror.texture},
     dawnMap:{value:matte},duskMap:{value:matte},
@@ -183,14 +205,15 @@ export function lakeScene(canvas:HTMLCanvasElement,image:HTMLImageElement,dark:b
   composite.add(plane);
   let w=0,h=0,lastRipple=-10,shadowZ=Infinity;
   function resize(){
-    const ratio=Math.min(devicePixelRatio,canvas.clientWidth<900?1.65:2,3840/canvas.clientWidth,2160/canvas.clientHeight);
+    const portrait=canvas.clientWidth<canvas.clientHeight;
+    const ratio=Math.min(devicePixelRatio,2,(portrait?2160:3840)/canvas.clientWidth,(portrait?3840:2160)/canvas.clientHeight);
     w=Math.max(1,Math.round(canvas.clientWidth*ratio));
     h=Math.max(1,Math.round(canvas.clientHeight*ratio));
     renderer.setSize(w,h,false);
     view.samples=w*h>3500000||canvas.clientWidth<600?0:samples;
     view.setSize(w,h);
     bloom.setSize(Math.ceil(w/3),Math.ceil(h/3));
-    const mirrorScale=canvas.clientWidth<600?.44:.6;
+    const mirrorScale=canvas.clientWidth<600||w*h>4000000?.62:.72;
     mirror.setSize(Math.ceil(w*mirrorScale),Math.ceil(h*mirrorScale));
     uniforms.aspect.value=w/h;
   }
@@ -215,18 +238,24 @@ export function lakeScene(canvas:HTMLCanvasElement,image:HTMLImageElement,dark:b
     }
     redraw();
   }
-  function draw(total:number,t:number,attention:number,dt:number,reduced:boolean){
+  function draw(total:number,t:number,dt:number,reduced:boolean){
+    const path=cameraPath(total,w/h);
     const target=Number(loading?dark:requested);
     const step=reduced?1:dt/460;
     phase+=Math.max(-step,Math.min(step,target-phase));
     const night=ease(phase,0,1);
     uniforms.night.value=night;
-    const path=cameraPath(total,w/h,attention);
     const {x,y,z,shift,horizon,yaw}=path;
     camera.position.set(x,y,z);
     camera.rotation.y=-yaw;
     const offsetX=(.5-shift)*w,offsetY=(.5-horizon)*h;
-    const indoors=ease(total,.284,.394);
+    const indoors=ease(total,.284,.394)*(1-path.outside);
+    uniforms.outside.value=path.outside;
+    // Load the distant bank while inside the residence. No 4K landscape
+    // uploads compete with the first view of the torii.
+    if(!peaks && total>.34)peaks=mountains(scene,new TextureLoader(new LoadingManager(redraw)));
+    peaks?.update(z,t,night,path.phone);
+    if(z>rearDoor+94)peaks?.warm(renderer);
     // A wider interior lens on tall screens clears the text and navigation.
     // The reflection and the floor ray must use exactly the same projection.
     camera.zoom=reflection.zoom=path.zoom;
@@ -236,7 +265,7 @@ export function lakeScene(canvas:HTMLCanvasElement,image:HTMLImageElement,dark:b
     scene.environmentIntensity=(.59-.25*night)*(.56+.12*indoors);
     gate.light(night,indoors);
     // Static alcoves need fresh shadows only when the light rig travels.
-    renderer.shadowMap.needsUpdate=total>.29&&Math.abs(z-shadowZ)>.32;
+    renderer.shadowMap.needsUpdate=total>.29&&z>rearDoor-4&&Math.abs(z-shadowZ)>.32;
     if(renderer.shadowMap.needsUpdate)shadowZ=z;
     animateWildlife(t,total/.4,camera,shift,horizon);
     // Leave a small margin above the baked waterline so filtered samples
@@ -244,7 +273,7 @@ export function lakeScene(canvas:HTMLCanvasElement,image:HTMLImageElement,dark:b
     const skyPixels=1540-8;
     const crop=w/h*skyPixels/(3840*horizon);
     uniforms.valleyLod.value=Math.max(0,Math.log2(skyPixels/(h*horizon)));
-    const left=Math.min(1-crop,Math.max(0,.789-.77*crop+x*.0005));
+    const left=Math.min(1-crop,Math.max(0,.789-(.77-.8*yaw*path.outside)*crop+x*.0005));
     uniforms.plate.value.set(left,crop,1-skyPixels/2160,(skyPixels/2160)/horizon);
     uniforms.eye.value.set(x,y,z,yaw);
     uniforms.shift.value=shift;
@@ -275,13 +304,7 @@ export function lakeScene(canvas:HTMLCanvasElement,image:HTMLImageElement,dark:b
   }
   return {
     resize,draw,setTheme,
-    get ready(){return ready;},
-    prepareRoom(){
-      // Warm up the door shaders against the same HDR target used for playback.
-      renderer.setRenderTarget(view);
-      renderer.compile(scene,camera);
-      renderer.setRenderTarget(null);
-    },
+    prepareRoom:house.prepareNext,
     ripple(x:number,y:number){
       if(uniforms.time.value-lastRipple<.25)return;
       uniforms.pointer.value.set(x,Math.min(1-y,uniforms.horizon.value-.02));
@@ -298,6 +321,7 @@ export function lakeScene(canvas:HTMLCanvasElement,image:HTMLImageElement,dark:b
       });
       for(const item of [...geometries,...materials,view,mirror,bloom,extract,plane.geometry,material,matte,renderer]) item.dispose();
       env.dispose();
+      peaks?.dispose();
       house.dispose();
       gate.dispose();
     }

@@ -1,0 +1,15 @@
+Mountain and woodland textures
+
+Mount Fuji from Lake Shoji by hoge asdf, 25 October 2014
+https://commons.wikimedia.org/wiki/File:Mount_Fuji_from_Lake_Shoji_(15443819010).jpg
+https://flickr.com/photos/9177053@N05/15443819010
+Creative Commons Attribution 2.0 Generic
+https://creativecommons.org/licenses/by/2.0/
+The original 6000 x 4000 photograph is downsampled and cropped to 4096 x 2395.
+Terrain coverage, perspective projection, lighting and color grading were added for the scene.
+
+Lake Towada - Towada7032 by lumoplank
+https://commons.wikimedia.org/wiki/File:Lake_Towada_-_Towada7032.jpg
+CC0 https://creativecommons.org/publicdomain/zero/1.0/
+The original 5184 x 3456 photograph is downsampled and cropped to 4096 x 2160.
+Canopy coverage, perspective projection, lighting and color grading were added for the scene.

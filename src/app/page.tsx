@@ -9,7 +9,7 @@ import { MagneticWrapper } from '@/components/ui/magnetic-button';
 import Image from 'next/image';
 import { IosNavbar } from '@/components/navbar/ios-navbar';
 import { Water } from '@/components/intro/water';
-import { Welcome } from '@/components/intro/welcome';
+import { Welcome, type TourStage } from '@/components/intro/welcome';
 import { WordMaskReveal } from '@/components/ui/wispr-motion';
 import { AboutSection } from '@/components/sections/about-section';
 import { ExpertiseSection } from '@/components/sections/expertise-section';
@@ -46,7 +46,7 @@ function ContactLauncher() {
   </>;
 }
 
-function EditorialHome({fullWater}:{fullWater:boolean}) {
+function EditorialHome({water}:{water:boolean}) {
   const { personal } = PORTFOLIO_DATA;
   const reduced = useReducedMotion();
   const enter = (delay: number) => ({
@@ -56,22 +56,17 @@ function EditorialHome({fullWater}:{fullWater:boolean}) {
     transition: { duration: .5, delay, ease: [.22, 1, .36, 1] as const },
   });
   return <section className="portfolio-intro">
-    {!fullWater && <Water/>}
+    {water && <Water/>}
     <div className="relative mx-auto max-w-xl px-5">
-      <motion.p {...enter(0)} className="hero-role">
-        <Image src="/favicon.svg" alt={personal.monogram} width={28} height={28}/>
-        {personal.title}
-      </motion.p>
       <h1 className="font-serif" aria-label={'Hi, I’m '+personal.name+'.'}>
         <WordMaskReveal baseDelay={.1} segments={[{text:"Hi, I’m"}]}/>{' '}
         <em className="block"><WordMaskReveal baseDelay={.23} segments={[{text:personal.name+'.'}]}/></em>
       </h1>
       <motion.p {...enter(.34)} className="hero-lead">{personal.headline}</motion.p>
-      <motion.p {...enter(.44)} className="hero-description">{personal.introduction}</motion.p>
-      <motion.div {...enter(.54)}>
+      <motion.div {...enter(.44)}>
         <MagneticWrapper><a href="#selected" className="hero-action bg-brand">Explore Projects <ArrowDown size={17}/></a></MagneticWrapper>
       </motion.div>
-      <motion.figure {...enter(.62)} className="hero-status">
+      <motion.figure {...enter(.52)} className="hero-status">
         <Image src={personal.avatarCutout} alt={personal.name} width={896} height={1096} sizes="50px" priority draggable={false}/>
         <figcaption>{personal.status}</figcaption>
       </motion.figure>
@@ -79,33 +74,39 @@ function EditorialHome({fullWater}:{fullWater:boolean}) {
   </section>
 }
 
-const WATER_KEY = 'aryan-portfolio-full-water';
+const WATER_KEY = 'aryan-portfolio-home-water';
 
 export default function HomePage() {
-  const [open,setOpen] = useState(false);
-  const [fullWater,setFullWater] = useState(false);
+  const [stage,setStage] = useState<TourStage>('welcome');
+  const open=stage==='home'||stage==='skipped';
+  const preview=stage==='lake';
+  const [homeWater,setHomeWater] = useState(true);
   useEffect(()=>{
-    try {setFullWater(localStorage.getItem(WATER_KEY)==='true');} catch { /* Private browsing */ }
+    try {setHomeWater(localStorage.getItem(WATER_KEY)!=='false');} catch { /* Private browsing */ }
   },[]);
   useEffect(()=>{
     if (!open) return;
+    if(stage==='home'){
+      // Finishing the tour always lands at Home, even after a reload on #about.
+      if(location.hash)history.replaceState(history.state,'',location.pathname+location.search);
+      window.scrollTo({top:0,behavior:'instant'});
+    }
     if (location.hash !== '#contact') document.getElementById('home')?.focus({preventScroll:true});
     const target=document.getElementById(location.hash.slice(1));
     if (target && location.hash !== '#contact') target.scrollIntoView({behavior:'instant'});
-  },[open]);
+  },[open,stage]);
   function toggleWater() {
-    setFullWater(!fullWater);
-    try {localStorage.setItem(WATER_KEY,String(!fullWater));} catch { /* Keep the session setting. */ }
+    setHomeWater(!homeWater);
+    try {localStorage.setItem(WATER_KEY,String(!homeWater));} catch { /* Keep the session setting. */ }
   }
 
   return <div className="editorial-home min-h-screen overflow-x-clip bg-canvas text-ink">
-    <Welcome open={open} enter={()=>setOpen(true)}/>
-    <div className="portfolio-pages" hidden={!open} data-water={fullWater?'full':'hero'}>
-      {fullWater && <Water fullPage/>}
+    {!open && <Welcome setStage={setStage}/>}
+    <div className="portfolio-pages" data-stage={stage} hidden={stage==='welcome'} inert={!open}>
       <a href="#home" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:bg-surface focus:p-4">Skip to content</a>
-      {open && <IosNavbar fullWater={fullWater} toggleWater={toggleWater}/>}
+      {open && <IosNavbar homeWater={homeWater} toggleWater={toggleWater}/>}
       <main tabIndex={-1} id="home" className="pt-20">
-        <EditorialHome fullWater={fullWater}/>
+        <EditorialHome water={(open||preview) && homeWater}/>
         <AboutSection/>
         <ProjectDeck/>
         <ProjectsSection/>
