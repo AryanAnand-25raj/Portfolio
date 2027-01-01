@@ -2,6 +2,7 @@ export const INQUIRY_TYPES = [
   'Full-Stack Internship',
   'Software Engineering Role',
   'Applied ML Collaboration',
+  'Cloud & DevOps',
   'Open Source / Hackathon',
   'General Inquiry',
 ];

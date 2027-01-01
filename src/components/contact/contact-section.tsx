@@ -18,16 +18,27 @@ import {
 } from 'lucide-react';
 import { PORTFOLIO_DATA } from '@/data/portfolio-data';
 import { XLogoIcon, ThreadsLogoIcon } from '@/components/ui/social-icons';
+import { TopicPicker } from './topic-picker';
+import { LetterArt } from './letter-art';
 import './contact.css';
 import {
   copyTextSafe,
   shareContent,
   sanitizeText,
-
 } from '@/lib/web-platform';
 import { useToast } from '@/components/providers/toast-provider';
 
 import { INQUIRY_TYPES, EMAIL_PATTERN, formatInquiry } from '@/lib/inquiries';
+
+// randomUUID is only available in secure contexts. Support local phone previews too.
+function inquiryId() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const bytes=crypto.getRandomValues(new Uint8Array(16));
+  bytes[6]=(bytes[6]&15)|64;
+  bytes[8]=(bytes[8]&63)|128;
+  const hex=Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join('');
+  return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
+}
 
 const DRAFT_STORAGE_KEY = 'aryan-portfolio-contact-draft';
 
@@ -196,7 +207,7 @@ export function ContactSection() {
     const fields={name:formState.name.trim(),email:formState.email.trim(),message:formState.message.trim(),inquiry:selectedInquiry};
     const payload=JSON.stringify(fields);
     if(lastAttempt.current.payload!==payload){
-      lastAttempt.current={payload,id:crypto.randomUUID()};
+      lastAttempt.current={payload,id:inquiryId()};
     }
     const entry={...fields,id:lastAttempt.current.id};
     try {localStorage.setItem(DRAFT_STORAGE_KEY,JSON.stringify({...fields,attempt:lastAttempt.current}));} catch { /* optional draft */ }
@@ -243,14 +254,11 @@ export function ContactSection() {
   const rise=reduced ? false as const : {opacity:0,y:12};
   return <section id="contact" aria-label="Contact Aryan">
     <header className="letter-head">
-      <svg className="letter-wave" viewBox="0 0 420 540" preserveAspectRatio="none" aria-hidden>
-        <motion.path d="M-40 465C130 210 155 565 296 367S180 148 230 306S409 399 465 156"
-          fill="none" stroke="currentColor" strokeWidth="32" strokeLinecap="round"
-          initial={reduced?false:{pathLength:0}} animate={{pathLength:1}} transition={{duration:1.4,ease:'easeInOut'}}/>
-      </svg>
+
       <p className="letter-eyebrow"><i/>Available for work</p>
       <motion.h2 initial={rise} animate={{opacity:1,y:0}} transition={{duration:.48}}>Let’s <em>talk.</em></motion.h2>
-      <p>I’m open to internships and collaborative projects.</p>
+      <p>I’m open to internships and projects in backend development, cloud and DevOps.</p>
+      <LetterArt topic={receipt || selectedInquiry}/>
       <address>
         <div><Mail/><a href={'mailto:'+email}>{email}</a>
           <button type="button" aria-label="Copy email" onClick={()=>handleCopy(email,'email','Email')}>{copiedField==='email'?<Check/>:<Copy/>}</button>
@@ -267,17 +275,13 @@ export function ContactSection() {
     </header>
     <AnimatePresence mode="wait" initial={false}>
     {receipt?<motion.div key="sent" className="letter-receipt" role="status" initial={rise} animate={{opacity:1,y:0}}>
-      <Check size={38}/><h3>Thank you.</h3><p>Your inquiry was accepted for delivery.</p><code>{receipt}</code>
+      <Check size={38}/><h3>Thank you.</h3><p>Your message is on its way to {email}.</p><code>{receipt}</code>
       <button type="button" onClick={()=>setReceipt('')}>Write another message <ArrowUpRight/></button>
     </motion.div>:<motion.form key="form" onSubmit={handleSubmit} aria-busy={sending} noValidate
       initial={rise} animate={{opacity:1,y:0}} exit={reduced?{}:{opacity:0,y:-10}} transition={{duration:.24}}
       onChange={()=>setNotice(null)}>
-      <h3>Send an inquiry</h3>
-      <label>What’s this about?
-        <select value={selectedInquiry} onChange={e=>setSelectedInquiry(e.target.value)} disabled={sending}>
-          {INQUIRY_TYPES.map(type=><option key={type}>{type}</option>)}
-        </select>
-      </label>
+      <h3>Send an <em>inquiry</em></h3>
+      <TopicPicker value={selectedInquiry} disabled={sending} onChange={topic=>{setNotice(null);setSelectedInquiry(topic);}}/>
       {(['name','email','message'] as const).map(field=>{
         const error=touched[field]&&fieldErrors[field];
         const props={name:field,value:formState[field],required:true,disabled:sending,

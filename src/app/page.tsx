@@ -26,6 +26,7 @@ function ContactLauncher() {
   function open() {
     setOpened(true);
     dialog.current?.showModal();
+    if (dialog.current) dialog.current.scrollTop=0;
   }
   useEffect(()=>{
     const sync = () => { if(location.hash === '#contact') open(); else dialog.current?.close(); };
@@ -39,7 +40,9 @@ function ContactLauncher() {
       onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}
       onClose={()=>{if(location.hash==='#contact')history.replaceState(null,'',location.pathname+location.search)}}>
       <div className="relative">
+        <div className="sticky top-0 z-10 h-0">
         <button className="absolute right-2 top-2 z-10 grid size-11 place-items-center rounded-full bg-surface text-ink shadow-md" type="button" aria-label="Close contact" onClick={()=>dialog.current?.close()}><X size={20}/></button>
+        </div>
         {opened && <ContactSection/>}
       </div>
     </dialog>
@@ -82,6 +85,7 @@ export default function HomePage() {
   const preview=stage==='lake';
   const [siteWater,setSiteWater] = useState(false);
   useEffect(()=>{
+    if (location.hash === '#contact') setStage('skipped');
     try {setSiteWater(localStorage.getItem(WATER_KEY)==='true');} catch { /* Private browsing */ }
   },[]);
   useEffect(()=>{

@@ -24,7 +24,7 @@ function load(f){
   return exports;
 }
 const {POST}=load('src/app/api/contact/route');
-const entry={id:crypto.randomUUID(),name:'Sample <visitor>',email:'sender@example.org',inquiry:'General Inquiry',message:'Check this message.\n<script>abc</script>'};
+const entry={id:crypto.randomUUID(),name:'Sample <visitor>',email:'sender@example.org',inquiry:'Cloud & DevOps',message:'Check this message.\n<script>abc</script>'};
 const post=(changes={})=>POST(new Request('http://localhost/api/contact',{
   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...entry,...changes})
 }));
@@ -33,6 +33,10 @@ global.fetch=async(url,init)=>{
   assert.equal(url,'https://api.resend.com/emails');
   const body=JSON.parse(init.body);
   assert.equal(body.reply_to,entry.email);
+  assert.ok(body.subject.includes(entry.email));
+  assert.ok(body.subject.includes(entry.inquiry));
+  assert.ok(body.html.includes('Cloud &amp; DevOps'));
+  assert.ok(body.subject.includes('AA-'+entry.id.slice(0,8).toUpperCase()));
   assert.deepEqual(body.to,['anandaryan406@gmail.com']);
   assert(!body.html.includes('<script>'));
   assert(body.html.includes('Sample &lt;visitor&gt;'));
@@ -55,5 +59,6 @@ global.fetch=async(url,init)=>{
   assert.equal(rows[0].status,'accepted');
   assert.equal(rows[0].attempts,3);
   assert.equal(rows[0].message,entry.message);
+  assert.equal(rows[0].inquiry,entry.inquiry);
   console.log('Contact validation, SQLite, escaping, failed sends, retries and duplicate checks passed.');
 })().finally(()=>{fs.unlinkSync(process.env.CONTACT_DB_PATH);fs.rmdirSync(root);});

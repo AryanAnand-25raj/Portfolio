@@ -4,6 +4,7 @@ import { formatInquiry, type Inquiry } from './inquiries';
 // Inline the base palette for mail readers that discard embedded styles.
 export function inquiryEmail(entry: Inquiry) {
   const formatted = formatInquiry(entry);
+  formatted.subject = `Portfolio inquiry | ${entry.email} | ${entry.inquiry} | ${formatted.reference}`;
   const name = escapeHtml(entry.name);
   const email = escapeHtml(entry.email);
   const reply = 'mailto:' + encodeURIComponent(entry.email).replace('%40', '@');
