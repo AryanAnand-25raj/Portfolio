@@ -1,10 +1,12 @@
 # Aryan Anand — Developer Portfolio
 
+[![Fork this repository](https://img.shields.io/badge/Fork_this_repo-246B50?style=for-the-badge&logo=github&logoColor=white)](https://github.com/AryanAnand-25raj/Portfolio/fork) [![Star this repository](https://img.shields.io/badge/%E2%98%85_Star_this_repo-FFD166?style=for-the-badge&labelColor=24292F)](https://github.com/AryanAnand-25raj/Portfolio)
+
+**Building your own version?** Please fork this repository, click **Star** at the top of the original GitHub page, then [clone your fork](#installation--local-development).
+
 My developer portfolio opens with a scroll through a mountain lake and six rooms in a Japanese residence. Beyond the lake, you can explore my projects, skills and learning journey, or send me an inquiry.
 
 [Visit the live portfolio](https://aryan-anand.vercel.app) · [Website preview](#website-preview) · [Getting started](#getting-started)
-
-**Want to build your own version?** Please [fork this repository](https://github.com/AryanAnand-25raj/Portfolio/fork) and give the [original project](https://github.com/AryanAnand-25raj/Portfolio) a ⭐ **Star** before cloning your fork.
 
 [![Aryan Anand Portfolio — 3D Lake and Torii Welcome (Dusk)](docs/screenshots/welcome-dusk.jpg)](https://aryan-anand.vercel.app)
 
