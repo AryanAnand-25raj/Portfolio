@@ -1,8 +1,10 @@
 # Aryan Anand — Developer Portfolio
 
-A modern, high-performance personal developer portfolio built with **Next.js 15 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS**, and **Framer Motion**. Designed around an editorial dual-mode palette, tactile 3D interactions, progressive Web Platform APIs, and strict accessibility standards.
+My developer portfolio opens with a scroll through a mountain lake and six rooms in a Japanese residence. Beyond the lake, you can explore my projects, skills and learning journey, or send me an inquiry.
 
-**Live Site:** [aryan-anand.vercel.app](https://aryan-anand.vercel.app)
+[Visit the live portfolio](https://aryan-anand.vercel.app) · [Website preview](#website-preview) · [Getting started](#getting-started)
+
+**Want to build your own version?** Please [fork this repository](https://github.com/AryanAnand-25raj/Portfolio/fork) and give the [original project](https://github.com/AryanAnand-25raj/Portfolio) a ⭐ **Star** before cloning your fork.
 
 [![Aryan Anand Portfolio — 3D Lake and Torii Welcome (Dusk)](docs/screenshots/welcome-dusk.jpg)](https://aryan-anand.vercel.app)
 
@@ -26,7 +28,7 @@ A modern, high-performance personal developer portfolio built with **Next.js 15 
 | :---: | :---: |
 | ![Technical Skills Dark Mode](docs/screenshots/skills-dark.jpg) | ![Learning Journey Dark Mode](docs/screenshots/learning-journey.jpg) |
 
-| Contact Inquiry Hub (`#contact`) | SynthTrace Showcase (`/synthtrace`) |
+| [Contact inquiry form](https://aryan-anand.vercel.app/#contact) | [SynthTrace showcase](https://aryan-anand.vercel.app/synthtrace) |
 | :---: | :---: |
 | ![Contact Inquiry Dialog](docs/screenshots/contact-dialog.jpg) | ![SynthTrace Product Showcase](docs/screenshots/synthtrace-showcase.jpg) |
 
@@ -147,15 +149,22 @@ A deployment uses its own filesystem. It cannot write to the SQLite database on 
 
 ### Installation & Local Development
 
+1. **Fork** the [Portfolio repository](https://github.com/AryanAnand-25raj/Portfolio/fork) into your GitHub account. Keep the repository name `Portfolio` for the commands below.
+2. **Star** the [original repository](https://github.com/AryanAnand-25raj/Portfolio) using the **Star** button at the top of the page.
+3. **Clone your fork** by replacing `YOUR-USERNAME` with your GitHub username.
+
 ```bash
-# 1. Clone the repository and enter the project directory
-git clone https://github.com/AryanAnand-25raj/Portfolio.git
+git clone https://github.com/YOUR-USERNAME/Portfolio.git
 cd Portfolio
+git remote add upstream https://github.com/AryanAnand-25raj/Portfolio.git
+```
 
-# 2. Install dependencies
-npm install
+Your fork is now `origin`. The original project is `upstream`, so you can fetch future updates with `git fetch upstream`.
 
-# 3. Start the development server
+### Run the portfolio
+
+```bash
+npm ci
 npm run dev
 ```
 
