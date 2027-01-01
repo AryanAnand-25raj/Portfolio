@@ -4,6 +4,32 @@ A modern, high-performance personal developer portfolio built with **Next.js 15 
 
 **Live Site:** [aryan-anand.vercel.app](https://aryan-anand.vercel.app)
 
+[![Aryan Anand Portfolio — 3D Lake and Torii Welcome (Dusk)](docs/screenshots/welcome-dusk.jpg)](https://aryan-anand.vercel.app)
+
+---
+
+## Website Preview
+
+| Lake Welcome (Dawn) | Japanese Residence — The Armory |
+| :---: | :---: |
+| ![Lake Welcome Dawn](docs/screenshots/welcome-dawn.jpg) | ![Japanese Residence Interior](docs/screenshots/residence-armory.jpg) |
+
+| Editorial Hero & Interactive Water | About & 3D Portrait |
+| :---: | :---: |
+| ![Editorial Portfolio Hero](docs/screenshots/portfolio-hero.jpg) | ![About Section and Portrait](docs/screenshots/about-portrait.jpg) |
+
+| Selected Projects Deck | Inside My Projects |
+| :---: | :---: |
+| ![Selected Projects Deck](docs/screenshots/selected-projects.jpg) | ![Inside My Projects](docs/screenshots/projects-showcase.jpg) |
+
+| Technical Skills (Dark Mode) | Learning Journey (Dark Mode) |
+| :---: | :---: |
+| ![Technical Skills Dark Mode](docs/screenshots/skills-dark.jpg) | ![Learning Journey Dark Mode](docs/screenshots/learning-journey.jpg) |
+
+| Contact Inquiry Hub (`#contact`) | SynthTrace Showcase (`/synthtrace`) |
+| :---: | :---: |
+| ![Contact Inquiry Dialog](docs/screenshots/contact-dialog.jpg) | ![SynthTrace Product Showcase](docs/screenshots/synthtrace-showcase.jpg) |
+
 ---
 
 ## Contact delivery
@@ -76,6 +102,9 @@ A deployment uses its own filesystem. It cannot write to the SQLite database on 
 
 ```text
 .
+├── docs/
+│   ├── screenshots/            # Portfolio & /synthtrace README preview screenshots
+│   └── welcome-artwork.md      # 4K dawn/dusk lake & residence artwork notes
 ├── public/
 │   ├── assets/                 # Profile photo, transparent cutout PNG & project imagery
 │   ├── favicon.svg             # Monogram vector icon
